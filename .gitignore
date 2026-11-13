@@ -1,0 +1,18 @@
+# IDE
+.idea/
+
+# Recherche / caches
+.firecrawl/
+
+# Node
+node_modules/
+.next/
+out/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store

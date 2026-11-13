@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eco-Formation ERP — Prototype Phase 0</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .nav-item.active { background:#1d4ed8; color:white; }
+  .tab-btn.active { background:#2563eb; color:white; }
+  .stripe { background-image: linear-gradient(135deg, #2563eb, #0ea5e9); }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+<!-- ============ LAYOUT ============ -->
+<div class="flex h-screen">
+  <!-- Sidebar -->
+  <aside class="w-60 bg-slate-900 text-slate-200 flex flex-col shrink-0">
+    <div class="p-4 stripe text-white font-bold text-lg">♻️ Eco-Formation ERP</div>
+    <nav class="flex-1 overflow-y-auto py-2">
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="dashboard">📊 Tableau de bord</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="students">👥 Étudiants</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="student-detail">🧑 Étudiant (fiche)</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="trainings">📚 Formations</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="enrollments">✍️ Inscriptions</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="funding">🏦 Financements</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="billing">🧾 Facturation</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="questionnaires">📝 Questionnaires</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="documents">📄 Documents</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="comms">💬 Communications</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="automations">⚙️ Automatisations</button>
+      <button class="nav-item w-full text-left px-4 py-2 hover:bg-slate-800 text-sm" data-screen="quality">🛡️ Qualité</button>
+    </nav>
+    <div class="p-3 border-t border-slate-700 text-xs">
+      <div class="font-semibold">Admin</div>
+      <div class="text-slate-400">admin@eco-formation.fr</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 overflow-y-auto">
+    <header class="bg-white shadow-sm px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+      <input class="border rounded-lg px-3 py-1.5 w-72 text-sm" placeholder="🔍 Recherche globale...">
+      <div class="text-sm text-slate-500">Période: <select class="border rounded px-2 py-1 text-sm"><option>2026</option><option>2025</option></select></div>
+    </header>
+
+    <div class="p-6">
+
+      <!-- ==================== DASHBOARD ==================== -->
+      <section id="dashboard" class="screen">
+        <h1 class="text-2xl font-bold mb-4">Tableau de bord</h1>
+        <div class="grid grid-cols-5 gap-4 mb-6">
+          <div class="bg-white rounded-xl shadow p-4"><div class="text-xs text-slate-500">Étudiants</div><div class="text-2xl font-bold">1 240</div><div class="text-xs text-green-600">▲ +3,2%</div></div>
+          <div class="bg-white rounded-xl shadow p-4"><div class="text-xs text-slate-500">Formations</div><div class="text-2xl font-bold">12</div><div class="text-xs text-slate-500">4 actives</div></div>
+          <div class="bg-white rounded-xl shadow p-4"><div class="text-xs text-slate-500">Sessions</div><div class="text-2xl font-bold">18</div><div class="text-xs text-slate-500">6 ouvertes</div></div>
+          <div class="bg-white rounded-xl shadow p-4"><div class="text-xs text-slate-500">CA facturé</div><div class="text-2xl font-bold">€89 000</div><div class="text-xs text-green-600">▲ +12%</div></div>
+          <div class="bg-white rounded-xl shadow p-4"><div class="text-xs text-slate-500">CA encaissé</div><div class="text-2xl font-bold">€64 000</div><div class="text-xs text-green-600">▲ +9%</div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl shadow p-4">
+            <h3 class="font-semibold mb-3">Actions à effectuer</h3>
+            <ul class="text-sm space-y-2">
+              <li class="flex items-center gap-2"><input type="checkbox"><span>3 dossiers incomplets</span></li>
+              <li class="flex items-center gap-2"><input type="checkbox"><span>5 factures impayées</span></li>
+              <li class="flex items-center gap-2"><input type="checkbox"><span>2 questionnaires à envoyer</span></li>
+              <li class="flex items-center gap-2"><input type="checkbox"><span>1 document à signer</span></li>
+            </ul>
+            <button class="mt-3 text-blue-600 text-sm">Tout voir →</button>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4">
+            <h3 class="font-semibold mb-3">Financements</h3>
+            <div class="text-sm space-y-2">
+              <div class="flex justify-between"><span>OPCO acceptés</span><span class="font-semibold">12 · €38 000</span></div>
+              <div class="flex justify-between"><span>OPCO en attente</span><span class="font-semibold">7 · €21 000</span></div>
+              <div class="flex justify-between"><span>CPF en cours</span><span class="font-semibold">3 · €9 000</span></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4">
+            <h3 class="font-semibold mb-3">Sessions à venir</h3>
+            <div class="text-sm space-y-2">
+              <div>Éco-conception #18 · <span class="text-slate-500">14/12</span></div>
+              <div>Analyse cycle de vie · <span class="text-slate-500">05/01</span></div>
+              <div>Matériaux durables · <span class="text-slate-500">19/01</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STUDENTS LIST ==================== -->
+      <section id="students" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Étudiants</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">+ Nouvel étudiant</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500">
+              <tr><th class="p-3 w-8"></th><th class="p-3">Nom</th><th class="p-3">Email</th><th class="p-3">Entreprise</th><th class="p-3">Formation</th><th class="p-3">Statut</th></tr>
+            </thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50 cursor-pointer" onclick="go('student-detail')"><td class="p-3"><input type="checkbox"></td><td class="p-3 font-medium">Dupont, Marie</td><td class="p-3">marie@x.fr</td><td class="p-3">EcoDesign</td><td class="p-3">Éco-conception</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Validé</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3"><input type="checkbox"></td><td class="p-3 font-medium">Martin, Paul</td><td class="p-3">paul@x.fr</td><td class="p-3">—</td><td class="p-3">Analyse LC</td><td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">Reçu</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3"><input type="checkbox"></td><td class="p-3 font-medium">Bernard, Léa</td><td class="p-3">lea@x.fr</td><td class="p-3">GreenCo</td><td class="p-3">Éco-conception</td><td class="p-3"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">En attente</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== STUDENT DETAIL ==================== -->
+      <section id="student-detail" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <button onclick="go('students')" class="text-blue-600 text-sm mb-1">← Retour</button>
+            <h1 class="text-2xl font-bold">Marie DUPONT</h1>
+            <p class="text-sm text-slate-500">marie.dupont@example.com · 06 00 00 00 00 · EcoDesign · Designer</p>
+          </div>
+          <div class="space-x-2">
+            <button class="border px-3 py-2 rounded-lg text-sm">Modifier</button>
+            <button class="border px-3 py-2 rounded-lg text-sm">Archiver</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow">
+          <div class="flex border-b gap-1 p-2">
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="gen" onclick="tab('gen',this)">Vue générale</button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="ins" onclick="tab('ins',this)">Inscriptions</button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="fin" onclick="tab('fin',this)">Financements</button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="pay" onclick="tab('pay',this)">Paiements</button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="doc" onclick="tab('doc',this)">Documents</button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-sm" data-tab="com" onclick="tab('com',this)">Communications</button>
+          </div>
+          <div class="p-5 text-sm">
+            <div id="tab-gen" class="tab-panel">
+              <div class="grid grid-cols-3 gap-6">
+                <div><h4 class="font-semibold mb-2">Coordonnées</h4><p>Nom: Dupont Marie<br>Email: marie.dupont@example.com<br>Tél: 06 00 00 00 00<br>Adresse: 1 rue X, 75000 Paris</p></div>
+                <div><h4 class="font-semibold mb-2">Entreprise</h4><p>EcoDesign<br>SIRET: 123 456 789<br>Poste: Designer</p></div>
+                <div><h4 class="font-semibold mb-2">Notes internes</h4><p class="text-slate-500">(texte libre)</p></div>
+              </div>
+            </div>
+            <div id="tab-ins" class="tab-panel hidden">
+              <p><span class="font-medium">Inscription #INS-0042</span> — Éco-conception · Session #18 · OPCO (AFDAS) · <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Validé</span></p>
+              <button class="mt-3 text-blue-600">Voir l'inscription →</button>
+            </div>
+            <div id="tab-fin" class="tab-panel hidden">
+              <p>Dossier OPCO #D-12 — AFDAS · €2 400 demandé / €2 400 accepté · <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Accepté</span></p>
+            </div>
+            <div id="tab-pay" class="tab-panel hidden">
+              <p>Virement VIR-123 · €900 · 22/11/2026 · <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Payé</span></p>
+            </div>
+            <div id="tab-doc" class="tab-panel hidden">
+              <p>Convention.pdf · <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">✓ Signé</span></p>
+              <p>Convocation.pdf · <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">Généré</span></p>
+            </div>
+            <div id="tab-com" class="tab-panel hidden">
+              <p>Canal Mattermost: <a class="text-blue-600 underline">#etudiant-marie-dupont</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TRAININGS ==================== -->
+      <section id="trainings" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Formations</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">+ Nouvelle formation</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Nom</th><th class="p-3">Réf</th><th class="p-3">Durée</th><th class="p-3">Prix</th><th class="p-3">Version</th><th class="p-3">Statut</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Éco-conception</td><td class="p-3">F-01</td><td class="p-3">35h</td><td class="p-3">€1 500</td><td class="p-3">v3</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Active</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Analyse cycle de vie</td><td class="p-3">F-02</td><td class="p-3">21h</td><td class="p-3">€900</td><td class="p-3">v2</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Active</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Matériaux durables</td><td class="p-3">F-03</td><td class="p-3">14h</td><td class="p-3">€600</td><td class="p-3">v1</td><td class="p-3"><span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-xs">Archivée</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== ENROLLMENTS ==================== -->
+      <section id="enrollments" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Inscriptions</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">+ Nouvelle inscription</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Réf</th><th class="p-3">Étudiant</th><th class="p-3">Formation</th><th class="p-3">Session</th><th class="p-3">Admin</th><th class="p-3">Pédago</th><th class="p-3">Financier</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">INS-0042</td><td class="p-3">Dupont M.</td><td class="p-3">Éco-conception</td><td class="p-3">#18</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Validé</span></td><td class="p-3"><span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-xs">NC</span></td><td class="p-3"><span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs">Impayé</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">INS-0043</td><td class="p-3">Martin P.</td><td class="p-3">Analyse LC</td><td class="p-3">#19</td><td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">Reçu</span></td><td class="p-3"><span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-xs">NC</span></td><td class="p-3"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">Partiel</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm">
+          <span class="font-semibold">Statuts distincts :</span> administratif (inscription), pédagogique (formation), financier (paiement) — conformes à DATABASE.md.
+        </div>
+      </section>
+
+      <!-- ==================== FUNDING ==================== -->
+      <section id="funding" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Dossiers OPCO</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">+ Nouveau dossier</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Réf</th><th class="p-3">Étudiant</th><th class="p-3">OPCO</th><th class="p-3">Demandé</th><th class="p-3">Accepté</th><th class="p-3">Statut</th><th class="p-3">Encaissé</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">D-12</td><td class="p-3">Dupont M.</td><td class="p-3">AFDAS</td><td class="p-3">€2 400</td><td class="p-3">€2 400</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Accepté</span></td><td class="p-3">€2 400 ✓</td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">D-13</td><td class="p-3">Martin P.</td><td class="p-3">OPCO2</td><td class="p-3">€1 800</td><td class="p-3">—</td><td class="p-3"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">En attente</span></td><td class="p-3">—</td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">D-14</td><td class="p-3">Bernard L.</td><td class="p-3">AFDAS</td><td class="p-3">€2 400</td><td class="p-3">—</td><td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">En prép.</span></td><td class="p-3">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== BILLING ==================== -->
+      <section id="billing" class="screen">
+        <h1 class="text-2xl font-bold mb-4">Facture 2026-0042</h1>
+        <div class="grid grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl shadow p-5">
+            <div class="text-sm text-slate-500 mb-2">Émetteur: (organisme) · Client: Marie DUPONT / EcoDesign</div>
+            <div class="text-sm mb-3">Émise: 20/11/2026 · Échéance: 20/12/2026 · <span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">Partiellement payé</span></div>
+            <table class="w-full text-sm">
+              <thead class="text-left text-slate-500 border-b"><tr><th class="py-1">Description</th><th>Qté</th><th>PU</th><th>Total</th></tr></thead>
+              <tbody class="divide-y">
+                <tr><td class="py-1">Formation Éco-conception</td><td>1</td><td>€1 500</td><td>€1 500</td></tr>
+                <tr><td class="py-1">Support pédagogique</td><td>1</td><td>€50</td><td>€50</td></tr>
+                <tr class="font-semibold"><td class="py-1" colspan="3">TOTAL</td><td>€1 550</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-xl shadow p-5">
+            <h3 class="font-semibold mb-3">Paiements</h3>
+            <table class="w-full text-sm">
+              <thead class="text-left text-slate-500 border-b"><tr><th class="py-1">Date</th><th>Montant</th><th>Mode</th><th>Réf</th></tr></thead>
+              <tbody class="divide-y"><tr><td class="py-1">22/11/2026</td><td>€900</td><td>Virement</td><td>VIR-123</td></tr></tbody>
+            </table>
+            <div class="mt-4 flex justify-between items-center">
+              <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Enregistrer un paiement</button>
+              <span class="font-semibold">Reste: €650,00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== QUESTIONNAIRES ==================== -->
+      <section id="questionnaires" class="screen">
+        <h1 class="text-2xl font-bold mb-4">Questionnaires</h1>
+        <div class="grid grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex justify-between items-center mb-3"><h3 class="font-semibold">Satisfaction à chaud · v3</h3><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">Actif</span></div>
+            <ul class="text-sm space-y-2 divide-y">
+              <li class="pt-2">1. Comment évaluez-vous la formation ? <span class="text-slate-400">(Note ★) ☑</span></li>
+              <li>2. Le contenu répondait-il à vos besoins ? <span class="text-slate-400">(Oui/Non)</span></li>
+              <li>3. Vos remarques ? <span class="text-slate-400">(Texte)</span></li>
+            </ul>
+            <button class="mt-3 text-blue-600 text-sm">Créer une version →</button>
+          </div>
+          <div class="bg-white rounded-xl shadow p-5">
+            <h3 class="font-semibold mb-3">Analyse — Satisfaction à chaud</h3>
+            <div class="text-sm">Taux de réponse: <span class="font-semibold">78% (14/18)</span> · Note moyenne: <span class="font-semibold">4,6/5</span></div>
+            <div class="mt-3 text-sm space-y-2">
+              <div>Q1 Note globale <span class="float-right font-semibold">4,6</span><div class="h-2 bg-slate-100 rounded mt-1"><div class="h-2 bg-blue-600 rounded" style="width:92%"></div></div></div>
+              <div>Q2 Réponse aux besoins <span class="float-right font-semibold">4,4</span><div class="h-2 bg-slate-100 rounded mt-1"><div class="h-2 bg-blue-600 rounded" style="width:88%"></div></div></div>
+            </div>
+            <div class="mt-3 space-x-2"><button class="border px-3 py-1.5 rounded text-sm">Exporter CSV</button><button class="border px-3 py-1.5 rounded text-sm">Exporter PDF</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DOCUMENTS ==================== -->
+      <section id="documents" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Documents — Marie DUPONT</h1>
+          <div class="space-x-2"><button class="border px-3 py-2 rounded-lg text-sm">+ Générer</button><button class="border px-3 py-2 rounded-lg text-sm">+ Modèle</button></div>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Nom</th><th class="p-3">Type</th><th class="p-3">Statut</th><th class="p-3">Actions</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Convention.pdf</td><td class="p-3">Convention</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">✓ Signé</span></td><td class="p-3"><button class="text-blue-600">Télécharger</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Convocation.pdf</td><td class="p-3">Convocation</td><td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">Généré</span></td><td class="p-3"><button class="text-blue-600">Télécharger</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Attestation.pdf</td><td class="p-3">Attestation</td><td class="p-3"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">⏳ À signer</span></td><td class="p-3"><button class="text-blue-600">Envoyer à signer</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Signature via Documenso (self-hosted) · génération depuis modèles à variables.</p>
+      </section>
+
+      <!-- ==================== COMMS ==================== -->
+      <section id="comms" class="screen">
+        <h1 class="text-2xl font-bold mb-4">Communications (Mattermost)</h1>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Référence</th><th class="p-3">Type</th><th class="p-3">Lié à</th><th class="p-3">Lien</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">#etudiant-marie-dupont</td><td class="p-3">Canal étudiant</td><td class="p-3">Dupont M.</td><td class="p-3"><button class="text-blue-600">Ouvrir dans Mattermost ↗</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">#formation-eco-conception</td><td class="p-3">Canal formation</td><td class="p-3">Éco-conception</td><td class="p-3"><button class="text-blue-600">Ouvrir dans Mattermost ↗</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Références uniquement (nom + URL) — pas de duplication du contenu. Aucune API Mattermost en V1.</p>
+      </section>
+
+      <!-- ==================== AUTOMATIONS ==================== -->
+      <section id="automations" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Intégrations & Automatisations</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Sync ThriveCart</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden mb-6">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Connecteur</th><th class="p-3">Statut</th><th class="p-3">Dernière sync</th><th class="p-3">Config</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">ThriveCart</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">● Actif</span></td><td class="p-3">12:04</td><td class="p-3"><button class="text-blue-600">Gérer</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Resend</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">● Actif</span></td><td class="p-3">—</td><td class="p-3"><button class="text-blue-600">Gérer</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Documenso</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">● Actif</span></td><td class="p-3">—</td><td class="p-3"><button class="text-blue-600">Gérer</button></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">n8n</td><td class="p-3"><span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-xs">○ Inactif</span></td><td class="p-3">—</td><td class="p-3"><button class="text-blue-600">Activer</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 class="font-semibold mb-2">Événements récents</h3>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Heure</th><th class="p-3">Type</th><th class="p-3">Source</th><th class="p-3">Statut</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3">12:04</td><td class="p-3">order_created</td><td class="p-3">ThriveCart</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">✓ Traité</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3">12:05</td><td class="p-3">email.bounced</td><td class="p-3">Resend</td><td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs">✓ Traité</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3">12:06</td><td class="p-3">document.signed</td><td class="p-3">Documenso</td><td class="p-3"><span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs">⚠ Échec</span> <button class="text-blue-600 ml-1">Rejouer</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== QUALITY ==================== -->
+      <section id="quality" class="screen">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-2xl font-bold">Amélioration continue (Qualiopi)</h1>
+          <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">+ Nouvelle action</button>
+        </div>
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500"><tr><th class="p-3">Titre</th><th class="p-3">Catégorie</th><th class="p-3">Lié à</th><th class="p-3">Échéance</th><th class="p-3">Statut</th></tr></thead>
+            <tbody class="divide-y">
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Retours sur session #18</td><td class="p-3">Difficulté</td><td class="p-3">Form. #18</td><td class="p-3">20/12</td><td class="p-3"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">🔄 En cours</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">Salle trop petite</td><td class="p-3">Réclamation</td><td class="p-3">Session #17</td><td class="p-3">15/12</td><td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">⏳ À traiter</span></td></tr>
+              <tr class="hover:bg-slate-50"><td class="p-3 font-medium">MàJ support pédago</td><td class="p-3">Corrective</td><td class="p-3">Formation</td><td class="p-3">10/01</td><td class="p-3"><span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-xs">☐ Ouvert</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  // Navigation entre écrans
+  function go(name){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    document.querySelector(`.nav-item[data-screen="${name}"]`)?.classList.add('active');
+  }
+  document.querySelectorAll('.nav-item').forEach(b=>{
+    b.addEventListener('click',()=>go(b.dataset.screen));
+  });
+
+  // Onglets fiche étudiant
+  function tab(name, btn){
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+    document.getElementById('tab-'+name).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  // init onglets
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const firstTab=document.querySelector('.tab-btn');
+  if(firstTab) firstTab.classList.add('active');
+
+  // Écran par défaut
+  go('dashboard');
+</script>
+</body>
+</html>
