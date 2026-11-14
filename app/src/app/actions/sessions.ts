@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const SessionSchema = z
   .object({
@@ -58,6 +59,17 @@ export async function createSession(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'TrainingSession',
+    entityId: session.id,
+    newValues: {
+      name: session.name,
+      trainingId: session.trainingId,
+      status: session.status,
+    },
+  });
+
   revalidatePath('/sessions');
   redirect(`/sessions/${session.id}`);
 }
@@ -87,6 +99,8 @@ export async function updateSession(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  const previous = await prisma.trainingSession.findUnique({ where: { id } });
+
   await prisma.trainingSession.update({
     where: { id },
     data: {
@@ -98,6 +112,14 @@ export async function updateSession(
       status: parsed.data.status,
       notes: parsed.data.notes || null,
     },
+  });
+
+  await logAudit({
+    action: 'update',
+    entityType: 'TrainingSession',
+    entityId: id,
+    oldValues: previous ? { name: previous.name, status: previous.status } : undefined,
+    newValues: { name: parsed.data.name, status: parsed.data.status },
   });
 
   revalidatePath('/sessions');
@@ -116,6 +138,14 @@ export async function cancelSession(formData: FormData) {
     data: { status: 'CANCELLED' },
   });
 
+  await logAudit({
+    action: 'cancel',
+    entityType: 'TrainingSession',
+    entityId: id,
+    oldValues: { status: 'ACTIVE' },
+    newValues: { status: 'CANCELLED' },
+  });
+
   revalidatePath('/sessions');
   revalidatePath(`/sessions/${id}`);
   redirect('/sessions');
@@ -130,6 +160,14 @@ export async function uncancelSession(formData: FormData) {
   await prisma.trainingSession.update({
     where: { id },
     data: { status: 'PREPARATION' },
+  });
+
+  await logAudit({
+    action: 'uncancel',
+    entityType: 'TrainingSession',
+    entityId: id,
+    oldValues: { status: 'CANCELLED' },
+    newValues: { status: 'PREPARATION' },
   });
 
   revalidatePath('/sessions');

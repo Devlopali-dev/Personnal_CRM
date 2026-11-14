@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const TrainingSchema = z.object({
   name: z.string().trim().min(1, 'Nom requis'),
@@ -89,6 +90,13 @@ export async function createTraining(
     throw err;
   }
 
+  await logAudit({
+    action: 'create',
+    entityType: 'Training',
+    entityId: training.id,
+    newValues: { name: training.name, reference: training.reference },
+  });
+
   revalidatePath('/trainings');
   redirect(`/trainings/${training.id}/edit`);
 }
@@ -122,6 +130,8 @@ export async function updateTraining(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  const previous = await prisma.training.findUnique({ where: { id } });
+
   try {
     await prisma.training.update({
       where: { id },
@@ -133,6 +143,14 @@ export async function updateTraining(
     }
     throw err;
   }
+
+  await logAudit({
+    action: 'update',
+    entityType: 'Training',
+    entityId: id,
+    oldValues: previous ? { name: previous.name, reference: previous.reference } : undefined,
+    newValues: { name: parsed.data.name, reference: parsed.data.reference },
+  });
 
   revalidatePath('/trainings');
   revalidatePath(`/trainings/${id}/edit`);
@@ -150,6 +168,14 @@ export async function archiveTraining(formData: FormData) {
     data: { isArchived: true },
   });
 
+  await logAudit({
+    action: 'archive',
+    entityType: 'Training',
+    entityId: id,
+    oldValues: { isArchived: false },
+    newValues: { isArchived: true },
+  });
+
   revalidatePath('/trainings');
   redirect('/trainings');
 }
@@ -163,6 +189,14 @@ export async function restoreTraining(formData: FormData) {
   await prisma.training.update({
     where: { id },
     data: { isArchived: false },
+  });
+
+  await logAudit({
+    action: 'restore',
+    entityType: 'Training',
+    entityId: id,
+    oldValues: { isArchived: true },
+    newValues: { isArchived: false },
   });
 
   revalidatePath('/trainings');

@@ -9,11 +9,19 @@ const actionLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   delete: { label: 'Suppression', tone: 'red' },
   deactivate: { label: 'Désactivation', tone: 'amber' },
   activate: { label: 'Réactivation', tone: 'green' },
+  archive: { label: 'Archivage', tone: 'amber' },
+  restore: { label: 'Restauration', tone: 'green' },
+  cancel: { label: 'Annulation', tone: 'red' },
+  uncancel: { label: 'Réactivation', tone: 'green' },
 };
 
 const entityLabels: Record<string, string> = {
   User: 'Utilisateur',
   ImprovementAction: 'Action qualité',
+  Student: 'Étudiant',
+  Training: 'Formation',
+  TrainingSession: 'Session',
+  Enrollment: 'Inscription',
 };
 
 const fmtDate = (d: Date) =>

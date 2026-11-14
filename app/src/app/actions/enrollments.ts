@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 import { Prisma } from '@prisma/client';
 
 const EnrollmentSchema = z.object({
@@ -55,6 +56,18 @@ export async function createEnrollment(
       },
     });
 
+    await logAudit({
+      action: 'create',
+      entityType: 'Enrollment',
+      entityId: enrollment.id,
+      studentId: parsed.data.studentId,
+      newValues: {
+        studentId: enrollment.studentId,
+        trainingId: enrollment.trainingId,
+        adminStatus: enrollment.adminStatus,
+      },
+    });
+
     revalidatePath('/enrollments');
     redirect(`/enrollments/${enrollment.id}`);
   } catch (e) {
@@ -91,6 +104,8 @@ export async function updateEnrollment(
 
   const sessionId = parsed.data.sessionId || null;
 
+  const previous = await prisma.enrollment.findUnique({ where: { id } });
+
   try {
     await prisma.enrollment.update({
       where: { id },
@@ -102,6 +117,20 @@ export async function updateEnrollment(
         adminStatus: parsed.data.adminStatus,
         pedagogicalStatus: parsed.data.pedagogicalStatus,
         financialStatus: parsed.data.financialStatus,
+      },
+    });
+
+    await logAudit({
+      action: 'update',
+      entityType: 'Enrollment',
+      entityId: id,
+      studentId: parsed.data.studentId,
+      oldValues: previous
+        ? { adminStatus: previous.adminStatus, pedagogicalStatus: previous.pedagogicalStatus }
+        : undefined,
+      newValues: {
+        adminStatus: parsed.data.adminStatus,
+        pedagogicalStatus: parsed.data.pedagogicalStatus,
       },
     });
 
@@ -122,9 +151,21 @@ export async function cancelEnrollment(formData: FormData) {
   const id = formData.get('id');
   if (typeof id !== 'string' || !id) return;
 
+  const previous = await prisma.enrollment.findUnique({ where: { id } });
+  if (!previous) return;
+
   await prisma.enrollment.update({
     where: { id },
     data: { adminStatus: 'CANCELLED' },
+  });
+
+  await logAudit({
+    action: 'cancel',
+    entityType: 'Enrollment',
+    entityId: id,
+    studentId: previous.studentId,
+    oldValues: { adminStatus: previous.adminStatus },
+    newValues: { adminStatus: 'CANCELLED' },
   });
 
   revalidatePath('/enrollments');
@@ -138,9 +179,21 @@ export async function uncancelEnrollment(formData: FormData) {
   const id = formData.get('id');
   if (typeof id !== 'string' || !id) return;
 
+  const previous = await prisma.enrollment.findUnique({ where: { id } });
+  if (!previous) return;
+
   await prisma.enrollment.update({
     where: { id },
     data: { adminStatus: 'RECEIVED' },
+  });
+
+  await logAudit({
+    action: 'uncancel',
+    entityType: 'Enrollment',
+    entityId: id,
+    studentId: previous.studentId,
+    oldValues: { adminStatus: previous.adminStatus },
+    newValues: { adminStatus: 'RECEIVED' },
   });
 
   revalidatePath('/enrollments');

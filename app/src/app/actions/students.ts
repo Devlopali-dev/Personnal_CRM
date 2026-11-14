@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const StudentSchema = z.object({
   firstName: z.string().trim().min(1, 'Prénom requis'),
@@ -63,6 +64,18 @@ export async function createStudent(
     data: normalize(parsed.data),
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'Student',
+    entityId: student.id,
+    studentId: student.id,
+    newValues: {
+      firstName: student.firstName,
+      lastName: student.lastName,
+      email: student.email,
+    },
+  });
+
   revalidatePath('/students');
   redirect(`/students/${student.id}`);
 }
@@ -94,9 +107,21 @@ export async function updateStudent(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  const previous = await prisma.student.findUnique({ where: { id } });
+  if (!previous) return { formError: 'Étudiant introuvable.' };
+
   await prisma.student.update({
     where: { id },
     data: normalize(parsed.data),
+  });
+
+  await logAudit({
+    action: 'update',
+    entityType: 'Student',
+    entityId: id,
+    studentId: id,
+    oldValues: { firstName: previous.firstName, lastName: previous.lastName },
+    newValues: { firstName: parsed.data.firstName, lastName: parsed.data.lastName },
   });
 
   revalidatePath('/students');
@@ -115,6 +140,15 @@ export async function archiveStudent(formData: FormData) {
     data: { isArchived: true, archivedAt: new Date() },
   });
 
+  await logAudit({
+    action: 'archive',
+    entityType: 'Student',
+    entityId: id,
+    studentId: id,
+    oldValues: { isArchived: false },
+    newValues: { isArchived: true },
+  });
+
   revalidatePath('/students');
   revalidatePath(`/students/${id}`);
   redirect('/students');
@@ -129,6 +163,15 @@ export async function restoreStudent(formData: FormData) {
   await prisma.student.update({
     where: { id },
     data: { isArchived: false, archivedAt: null },
+  });
+
+  await logAudit({
+    action: 'restore',
+    entityType: 'Student',
+    entityId: id,
+    studentId: id,
+    oldValues: { isArchived: true },
+    newValues: { isArchived: false },
   });
 
   revalidatePath('/students');
