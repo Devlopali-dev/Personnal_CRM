@@ -1,0 +1,40 @@
+import { prisma } from '@/lib/db';
+import { requirePermission } from '@/lib/auth';
+import { EnrollmentForm } from '@/components/enrollment-form';
+import { PageHeader } from '@/components/ui';
+
+export default async function NewEnrollmentPage() {
+  await requirePermission('enrollment.write');
+
+  const [students, trainings, sessions] = await Promise.all([
+    prisma.student.findMany({
+      where: { isArchived: false },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      select: { id: true, lastName: true, firstName: true },
+    }),
+    prisma.training.findMany({
+      where: { isArchived: false },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, reference: true },
+    }),
+    prisma.trainingSession.findMany({
+      where: { status: { not: 'CANCELLED' } },
+      orderBy: { startDate: 'asc' },
+      select: { id: true, trainingId: true, name: true, startDate: true },
+    }),
+  ]);
+
+  return (
+    <>
+      <PageHeader title="Nouvelle inscription" />
+      <div className="rounded-xl border border-slate-200 bg-white p-6">
+        <EnrollmentForm
+          mode="create"
+          students={students}
+          trainings={trainings}
+          sessions={sessions}
+        />
+      </div>
+    </>
+  );
+}

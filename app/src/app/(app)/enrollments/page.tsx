@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { Badge, Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
@@ -26,6 +27,7 @@ const finLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber
 
 export default async function EnrollmentsPage() {
   const enrollments = await prisma.enrollment.findMany({
+    where: { adminStatus: { not: 'CANCELLED' } },
     orderBy: { createdAt: 'desc' },
     include: {
       student: true,
@@ -38,15 +40,24 @@ export default async function EnrollmentsPage() {
     <>
       <PageHeader
         title="Inscriptions"
-        actions={<PrimaryButton>+ Nouvelle inscription</PrimaryButton>}
+        actions={
+          <Link href="/enrollments/new">
+            <PrimaryButton>+ Nouvelle inscription</PrimaryButton>
+          </Link>
+        }
       />
       <TableShell>
         <TableHead cols={['Étudiant', 'Formation', 'Session', 'Admin', 'Pédago', 'Financier']} />
         <tbody className="divide-y divide-slate-200">
           {enrollments.map((e) => (
-            <tr key={e.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">
-                {e.student.lastName} {e.student.firstName.charAt(0)}.
+            <tr key={e.id} className="cursor-pointer hover:bg-slate-50">
+              <td className="p-3">
+                <Link
+                  href={`/enrollments/${e.id}`}
+                  className="font-medium text-blue-600 hover:underline"
+                >
+                  {e.student.lastName} {e.student.firstName.charAt(0)}.
+                </Link>
               </td>
               <td className="p-3 text-slate-600">{e.training.name}</td>
               <td className="p-3 text-slate-600">
