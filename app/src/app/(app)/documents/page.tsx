@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { requirePermission } from '@/lib/auth';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const docTypeLabels: Record<string, string> = {
@@ -20,6 +22,8 @@ const docStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 
 };
 
 export default async function DocumentsPage() {
+  await requirePermission('document.read');
+
   const documents = await prisma.document.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
@@ -34,8 +38,12 @@ export default async function DocumentsPage() {
         title="Documents"
         actions={
           <>
-            <GhostButton>+ Modèle</GhostButton>
-            <PrimaryButton>+ Générer</PrimaryButton>
+            <Link href="/documents/templates">
+              <GhostButton>Modèles</GhostButton>
+            </Link>
+            <Link href="/documents/generate">
+              <PrimaryButton>+ Générer</PrimaryButton>
+            </Link>
           </>
         }
       />
@@ -44,7 +52,11 @@ export default async function DocumentsPage() {
         <tbody className="divide-y divide-slate-200">
           {documents.map((d) => (
             <tr key={d.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">{d.fileName}</td>
+              <td className="p-3 font-medium text-slate-900">
+                <Link href={`/documents/${d.id}`} className="hover:text-blue-600 hover:underline">
+                  {d.fileName}
+                </Link>
+              </td>
               <td className="p-3 text-slate-600">
                 {d.template ? docTypeLabels[d.template.type] ?? d.template.type : '—'}
               </td>
