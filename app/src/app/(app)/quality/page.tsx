@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const categoryLabels: Record<string, string> = {
@@ -15,6 +17,8 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
 };
 
 export default async function QualityPage() {
+  await requirePermission('quality.read');
+
   const actions = await prisma.improvementAction.findMany({
     orderBy: { createdAt: 'desc' },
   });
@@ -23,14 +27,22 @@ export default async function QualityPage() {
     <>
       <PageHeader
         title="Amélioration continue (Qualiopi)"
-        actions={<PrimaryButton>+ Nouvelle action</PrimaryButton>}
+        actions={
+          <Link href="/quality/new">
+            <PrimaryButton>+ Nouvelle action</PrimaryButton>
+          </Link>
+        }
       />
       <TableShell>
         <TableHead cols={['Titre', 'Catégorie', 'Lié à', 'Échéance', 'Statut']} />
         <tbody className="divide-y divide-slate-200">
           {actions.map((a) => (
             <tr key={a.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">{a.title}</td>
+              <td className="p-3 font-medium text-slate-900">
+                <Link href={`/quality/${a.id}`} className="text-blue-600 hover:underline">
+                  {a.title}
+                </Link>
+              </td>
               <td className="p-3 text-slate-600">{categoryLabels[a.category] ?? a.category}</td>
               <td className="p-3 text-slate-600">{a.linkedEntityId ?? '—'}</td>
               <td className="p-3 text-slate-600">
