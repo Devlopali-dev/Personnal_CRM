@@ -26,7 +26,7 @@ test('admin can log in and see the dashboard', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
 });
 
-test('sidebar shows the 12 sections and navigates', async ({ page }) => {
+test('sidebar shows the sections and navigates', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Adresse email').fill(ADMIN_EMAIL);
   await page.getByLabel('Mot de passe').fill(ADMIN_PASSWORD);
@@ -34,7 +34,7 @@ test('sidebar shows the 12 sections and navigates', async ({ page }) => {
   await expect(page).toHaveURL('/');
 
   const sections = [
-    'Tableau de bord', 'Étudiants', 'Formations', 'Inscriptions',
+    'Tableau de bord', 'Étudiants', 'Formations', 'Sessions', 'Inscriptions',
     'Financements', 'Facturation', 'Questionnaires', 'Documents',
     'Communications', 'Automatisations', 'Qualité', 'Administration',
   ];

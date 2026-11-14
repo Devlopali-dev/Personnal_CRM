@@ -11,6 +11,7 @@ export const navItems: NavItem[] = [
   { href: '/', label: 'Tableau de bord', icon: '📊', permission: 'dashboard.read' },
   { href: '/students', label: 'Étudiants', icon: '👥', permission: 'student.read' },
   { href: '/trainings', label: 'Formations', icon: '📚', permission: 'training.read' },
+  { href: '/sessions', label: 'Sessions', icon: '🗓️', permission: 'session.read' },
   { href: '/enrollments', label: 'Inscriptions', icon: '✍️', permission: 'enrollment.read' },
   { href: '/funding', label: 'Financements', icon: '🏦', permission: 'billing.read' },
   { href: '/billing', label: 'Facturation', icon: '🧾', permission: 'billing.read' },
