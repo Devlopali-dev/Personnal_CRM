@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   ADMIN: { label: 'Admin', tone: 'blue' },
@@ -23,9 +23,14 @@ export default async function AdminPage() {
         title="Administration"
         subtitle="Utilisateurs, rôles et permissions de l'organisme."
         actions={
-          <Link href="/admin/new">
-            <PrimaryButton>+ Nouvel utilisateur</PrimaryButton>
-          </Link>
+          <>
+            <Link href="/admin/audit">
+              <GhostButton>Journal d&apos;audit</GhostButton>
+            </Link>
+            <Link href="/admin/new">
+              <PrimaryButton>+ Nouvel utilisateur</PrimaryButton>
+            </Link>
+          </>
         }
       />
       <TableShell>

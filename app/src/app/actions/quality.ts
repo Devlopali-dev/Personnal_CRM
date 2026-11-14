@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const ActionSchema = z.object({
   title: z.string().trim().min(1, 'Titre requis'),
@@ -56,6 +57,17 @@ export async function createAction(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'ImprovementAction',
+    entityId: action.id,
+    newValues: {
+      title: action.title,
+      category: action.category,
+      status: action.status,
+    },
+  });
+
   revalidatePath('/quality');
   redirect(`/quality/${action.id}`);
 }
@@ -89,6 +101,8 @@ export async function updateAction(
   const resolvedAt =
     parsed.data.status === 'DONE' ? new Date() : null;
 
+  const previous = await prisma.improvementAction.findUnique({ where: { id } });
+
   await prisma.improvementAction.update({
     where: { id },
     data: {
@@ -104,6 +118,20 @@ export async function updateAction(
     },
   });
 
+  await logAudit({
+    action: 'update',
+    entityType: 'ImprovementAction',
+    entityId: id,
+    oldValues: previous
+      ? { title: previous.title, category: previous.category, status: previous.status }
+      : undefined,
+    newValues: {
+      title: parsed.data.title,
+      category: parsed.data.category,
+      status: parsed.data.status,
+    },
+  });
+
   revalidatePath('/quality');
   revalidatePath(`/quality/${id}`);
   redirect(`/quality/${id}`);
@@ -116,6 +144,12 @@ export async function deleteAction(formData: FormData) {
   if (typeof id !== 'string' || !id) return;
 
   await prisma.improvementAction.delete({ where: { id } });
+
+  await logAudit({
+    action: 'delete',
+    entityType: 'ImprovementAction',
+    entityId: id,
+  });
 
   revalidatePath('/quality');
   redirect('/quality');

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission, createLocalUser } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 import { Role } from '@/lib/rbac';
 
 const UserSchema = z.object({
@@ -55,6 +56,18 @@ export async function createUser(
     parsed.data.role as Role,
   );
 
+  await logAudit({
+    action: 'create',
+    entityType: 'User',
+    entityId: user.id,
+    newValues: {
+      email: parsed.data.email,
+      name: parsed.data.name || parsed.data.email,
+      role: parsed.data.role,
+      isActive: true,
+    },
+  });
+
   revalidatePath('/admin');
   redirect(`/admin/${user.id}`);
 }
@@ -82,6 +95,9 @@ export async function updateUser(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  const previous = await prisma.user.findUnique({ where: { id } });
+  if (!previous) return { formError: 'Utilisateur introuvable.' };
+
   const data: {
     name: string | null;
     role: Role;
@@ -96,9 +112,11 @@ export async function updateUser(
 
   await prisma.user.update({ where: { id }, data });
 
-  if (parsed.data.password) {
+  const passwordChanged = Boolean(parsed.data.password);
+
+  if (passwordChanged) {
     const argon2 = await import('argon2');
-    const passwordHash = await argon2.hash(parsed.data.password, {
+    const passwordHash = await argon2.hash(parsed.data.password!, {
       type: argon2.argon2id,
       memoryCost: 19456,
       timeCost: 2,
@@ -109,6 +127,25 @@ export async function updateUser(
       data: { passwordHash },
     });
   }
+
+  await logAudit({
+    action: 'update',
+    entityType: 'User',
+    entityId: id,
+    oldValues: {
+      email: previous.email,
+      name: previous.name,
+      role: previous.role,
+      isActive: previous.isActive,
+    },
+    newValues: {
+      email: data.email,
+      name: data.name,
+      role: data.role,
+      isActive: data.isActive,
+      passwordChanged,
+    },
+  });
 
   revalidatePath('/admin');
   revalidatePath(`/admin/${id}`);
@@ -127,6 +164,14 @@ export async function toggleUserActive(formData: FormData) {
   await prisma.user.update({
     where: { id },
     data: { isActive: !user.isActive },
+  });
+
+  await logAudit({
+    action: user.isActive ? 'deactivate' : 'activate',
+    entityType: 'User',
+    entityId: id,
+    oldValues: { isActive: user.isActive },
+    newValues: { isActive: !user.isActive },
   });
 
   revalidatePath('/admin');
