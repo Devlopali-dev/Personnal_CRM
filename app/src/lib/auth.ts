@@ -1,7 +1,8 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/session';
-import { Role } from '@/lib/rbac';
+import { Role, can, type Permission } from '@/lib/rbac';
+import type { User } from '@prisma/client';
 
 export async function verifyLocalCredentials(email: string, password: string) {
   const identity = await prisma.authIdentity.findFirst({
@@ -58,5 +59,16 @@ export async function getCurrentUser() {
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
   if (!user || !user.isActive) return null;
 
+  return user;
+}
+
+export async function requirePermission(permission: Permission): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new Error('Non authentifié.');
+  }
+  if (!can(user.role as Role, permission)) {
+    throw new Error('Action non autorisée.');
+  }
   return user;
 }

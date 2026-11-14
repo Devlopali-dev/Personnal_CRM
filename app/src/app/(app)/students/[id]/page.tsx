@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
-import { Badge, Card, GhostButton, PageHeader } from '@/components/ui';
+import { archiveStudent, restoreStudent } from '@/app/actions/students';
+import { Badge, Card, PageHeader } from '@/components/ui';
 
 const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -57,8 +58,33 @@ export default async function StudentDetailPage({
           .join(' · ')}
         actions={
           <>
-            <GhostButton>Modifier</GhostButton>
-            <GhostButton>Archiver</GhostButton>
+            <Link
+              href={`/students/${student.id}/edit`}
+              className="rounded-lg border px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Modifier
+            </Link>
+            {student.isArchived ? (
+              <form action={restoreStudent}>
+                <input type="hidden" name="id" value={student.id} />
+                <button
+                  type="submit"
+                  className="rounded-lg border px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Restaurer
+                </button>
+              </form>
+            ) : (
+              <form action={archiveStudent}>
+                <input type="hidden" name="id" value={student.id} />
+                <button
+                  type="submit"
+                  className="rounded-lg border px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                >
+                  Archiver
+                </button>
+              </form>
+            )}
           </>
         }
       />

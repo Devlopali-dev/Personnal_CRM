@@ -14,6 +14,7 @@ const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' 
 
 export default async function StudentsPage() {
   const students = await prisma.student.findMany({
+    where: { isArchived: false },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     include: {
       company: true,
@@ -29,7 +30,11 @@ export default async function StudentsPage() {
     <>
       <PageHeader
         title="Étudiants"
-        actions={<PrimaryButton>+ Nouvel étudiant</PrimaryButton>}
+        actions={
+          <Link href="/students/new">
+            <PrimaryButton>+ Nouvel étudiant</PrimaryButton>
+          </Link>
+        }
       />
       <TableShell>
         <TableHead cols={['', 'Nom', 'Email', 'Entreprise', 'Formation', 'Statut']} />
