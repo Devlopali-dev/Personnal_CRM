@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const eventStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
@@ -12,6 +14,8 @@ const fmtTime = (d: Date) =>
   d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 export default async function AutomationsPage() {
+  await requirePermission('automation.read');
+
   const [integrations, events] = await Promise.all([
     prisma.externalIntegration.findMany({ orderBy: { name: 'asc' } }),
     prisma.externalEvent.findMany({
@@ -25,7 +29,11 @@ export default async function AutomationsPage() {
     <>
       <PageHeader
         title="Intégrations & Automatisations"
-        actions={<PrimaryButton>Sync ThriveCart</PrimaryButton>}
+        actions={
+          <Link href="/automations/new">
+            <PrimaryButton>Nouvelle intégration</PrimaryButton>
+          </Link>
+        }
       />
 
       <TableShell>
@@ -33,7 +41,11 @@ export default async function AutomationsPage() {
         <tbody className="divide-y divide-slate-200">
           {integrations.map((i) => (
             <tr key={i.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">{i.name}</td>
+              <td className="p-3 font-medium text-slate-900">
+                <Link href={`/automations/${i.id}`} className="text-blue-600 hover:underline">
+                  {i.name}
+                </Link>
+              </td>
               <td className="p-3">
                 <Badge tone={i.isEnabled ? 'green' : 'slate'}>
                   {i.isEnabled ? '● Actif' : '○ Inactif'}
@@ -43,9 +55,12 @@ export default async function AutomationsPage() {
                 {i.lastSyncAt ? fmtTime(i.lastSyncAt) : '—'}
               </td>
               <td className="p-3">
-                <button className="text-blue-600 hover:underline">
+                <Link
+                  href={`/automations/${i.id}`}
+                  className="text-blue-600 hover:underline"
+                >
                   {i.isEnabled ? 'Gérer' : 'Activer'}
-                </button>
+                </Link>
               </td>
             </tr>
           ))}
