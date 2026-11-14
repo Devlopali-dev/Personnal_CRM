@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/session';
-import { Role, can, type Permission } from '@/lib/rbac';
+import { Role, canAsync, type Permission } from '@/lib/rbac';
 import type { User } from '@prisma/client';
 
 export async function verifyLocalCredentials(email: string, password: string) {
@@ -67,7 +67,7 @@ export async function requirePermission(permission: Permission): Promise<User> {
   if (!user) {
     throw new Error('Non authentifié.');
   }
-  if (!can(user.role as Role, permission)) {
+  if (!(await canAsync(user.role as Role, permission))) {
     throw new Error('Action non autorisée.');
   }
   return user;

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash as argon2Hash, argon2id } from 'argon2';
+import { ROLE_PERMISSIONS, Role } from '../src/lib/rbac-catalog';
 
 const connectionString =
   process.env.DATABASE_URL ?? 'postgresql://eco:eco@localhost:5432/eco_formation';
@@ -39,6 +40,24 @@ async function main() {
   });
 
   console.log(`✓ Compte admin prêt : ${adminEmail}`);
+
+  // RBAC : synchronise le catalogue de permissions (ROLE_PERMISSIONS) dans la
+  // table `RolePermission` (Phase 2). Idempotent — upsert par (role, permission),
+  // supprime toute ligne orpheline qui ne figure plus dans le catalogue.
+  for (const role of Object.values(Role)) {
+    const catalog = ROLE_PERMISSIONS[role as Role] ?? [];
+    for (const permission of catalog) {
+      await prisma.rolePermission.upsert({
+        where: { role_permission: { role: role as Role, permission } },
+        update: {},
+        create: { role: role as Role, permission },
+      });
+    }
+    await prisma.rolePermission.deleteMany({
+      where: { role: role as Role, permission: { notIn: catalog as string[] } },
+    });
+  }
+  console.log('✓ Permissions RBAC synchronisées (RolePermission)');
 
   // Données de démonstration (uniquement si la base est vide)
   const studentCount = await prisma.student.count();

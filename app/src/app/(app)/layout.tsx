@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/session';
-import { ROLE_PERMISSIONS, Role } from '@/lib/rbac';
+import { getPermissionsForRole, Role } from '@/lib/rbac';
 import { Sidebar } from './sidebar';
 import { TopHeader } from './top-header';
 
@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const role = session.role as Role;
-  const permissions = ROLE_PERMISSIONS[role] ?? [];
+  const permissions = await getPermissionsForRole(role);
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-100">
