@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, Leaf } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { navItems } from './nav-items';
 import { logout } from '@/app/actions/auth';
 import type { Permission } from '@/lib/rbac';
@@ -15,50 +15,36 @@ export function Sidebar({ role, permissions }: { role: string; permissions: read
   );
 
   return (
-    <aside className="flex h-full w-64 flex-col border-r border-gray-200 bg-white">
-      <div className="flex h-16 items-center gap-2 border-b border-gray-200 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
-          <Leaf className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-sm font-bold text-gray-900">Éco-Formation</p>
-          <p className="text-xs text-gray-500">ERP</p>
-        </div>
+    <aside className="flex h-full w-60 shrink-0 flex-col bg-slate-900 text-slate-200">
+      <div className="bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-4 text-lg font-bold text-white">
+        ♻️ Éco-Formation ERP
       </div>
-
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto py-2">
         {visible.map((item) => {
-          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-          const Icon = item.icon;
+          const active =
+            item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+              className={`flex w-full items-center gap-2 px-4 py-2 text-sm transition-colors ${
+                active ? 'bg-blue-700 text-white' : 'hover:bg-slate-800'
               }`}
             >
-              <Icon className="h-5 w-5 shrink-0" />
+              <span>{item.icon}</span>
               {item.label}
             </Link>
           );
         })}
       </nav>
-
-      <div className="border-t border-gray-200 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
-            Rôle : {role}
-          </span>
-        </div>
+      <div className="border-t border-slate-700 p-3 text-xs">
+        <div className="font-semibold text-slate-100">Rôle : {role}</div>
         <form action={logout}>
           <button
             type="submit"
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+            className="mt-2 flex w-full items-center gap-2 rounded px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
           >
-            <LogOut className="h-5 w-5 shrink-0" />
+            <LogOut className="h-4 w-4" />
             Déconnexion
           </button>
         </form>
