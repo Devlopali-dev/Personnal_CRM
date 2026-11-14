@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
@@ -9,6 +11,8 @@ const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'ambe
 };
 
 export default async function AdminPage() {
+  await requirePermission('admin.read');
+
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'asc' },
   });
@@ -18,14 +22,22 @@ export default async function AdminPage() {
       <PageHeader
         title="Administration"
         subtitle="Utilisateurs, rôles et permissions de l'organisme."
-        actions={<PrimaryButton>+ Nouvel utilisateur</PrimaryButton>}
+        actions={
+          <Link href="/admin/new">
+            <PrimaryButton>+ Nouvel utilisateur</PrimaryButton>
+          </Link>
+        }
       />
       <TableShell>
         <TableHead cols={['Nom', 'Email', 'Rôle', 'Actif', 'Dernière connexion']} />
         <tbody className="divide-y divide-slate-200">
           {users.map((u) => (
             <tr key={u.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">{u.name ?? '—'}</td>
+              <td className="p-3 font-medium text-slate-900">
+                <Link href={`/admin/${u.id}`} className="text-blue-600 hover:underline">
+                  {u.name ?? '—'}
+                </Link>
+              </td>
               <td className="p-3 text-slate-600">{u.email}</td>
               <td className="p-3">
                 <Badge tone={roleLabels[u.role]?.tone ?? 'slate'}>
