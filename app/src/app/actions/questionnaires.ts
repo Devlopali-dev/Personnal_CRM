@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const QuestionInput = z.object({
   label: z.string().trim().min(1, 'Intitulé requis'),
@@ -96,6 +97,13 @@ export async function createQuestionnaire(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'Questionnaire',
+    entityId: questionnaire.id,
+    newValues: { name: questionnaire.name, questionCount: parsed.data.questions.length },
+  });
+
   revalidatePath('/questionnaires');
   redirect(`/questionnaires/${questionnaire.id}`);
 }
@@ -120,6 +128,8 @@ export async function updateQuestionnaire(
   if (!parsed.success) {
     return { errors: parsed.error.flatten().fieldErrors };
   }
+
+  const previous = await prisma.questionnaire.findUnique({ where: { id } });
 
   await prisma.$transaction(async (tx) => {
     const version = await tx.questionnaireVersion.findFirst({
@@ -164,6 +174,14 @@ export async function updateQuestionnaire(
     }
   });
 
+  await logAudit({
+    action: 'update',
+    entityType: 'Questionnaire',
+    entityId: id,
+    oldValues: previous ? { name: previous.name } : undefined,
+    newValues: { name: parsed.data.name, questionCount: parsed.data.questions.length },
+  });
+
   revalidatePath('/questionnaires');
   revalidatePath(`/questionnaires/${id}`);
   redirect(`/questionnaires/${id}`);
@@ -176,6 +194,15 @@ export async function archiveQuestionnaire(formData: FormData) {
   if (typeof id !== 'string' || !id) return;
 
   await prisma.questionnaire.update({ where: { id }, data: { isArchived: true } });
+
+  await logAudit({
+    action: 'archive',
+    entityType: 'Questionnaire',
+    entityId: id,
+    oldValues: { isArchived: false },
+    newValues: { isArchived: true },
+  });
+
   revalidatePath('/questionnaires');
   revalidatePath(`/questionnaires/${id}`);
   redirect('/questionnaires');
@@ -188,6 +215,15 @@ export async function unarchiveQuestionnaire(formData: FormData) {
   if (typeof id !== 'string' || !id) return;
 
   await prisma.questionnaire.update({ where: { id }, data: { isArchived: false } });
+
+  await logAudit({
+    action: 'restore',
+    entityType: 'Questionnaire',
+    entityId: id,
+    oldValues: { isArchived: true },
+    newValues: { isArchived: false },
+  });
+
   revalidatePath('/questionnaires');
   revalidatePath(`/questionnaires/${id}`);
   redirect('/questionnaires');

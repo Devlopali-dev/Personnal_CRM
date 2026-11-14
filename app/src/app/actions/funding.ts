@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const FundingApplicationSchema = z.object({
   enrollmentId: z.string().trim().min(1, 'Inscription requise'),
@@ -108,6 +109,17 @@ export async function createFundingApplication(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'FundingApplication',
+    entityId: app.id,
+    newValues: {
+      enrollmentId: app.enrollmentId,
+      type: app.type,
+      status: app.status,
+    },
+  });
+
   revalidatePath('/funding');
   redirect(`/funding/${app.id}`);
 }
@@ -130,6 +142,8 @@ export async function updateFundingApplication(
 
   const organizationId = await resolveOrganization(parsed.data);
 
+  const previous = await prisma.fundingApplication.findUnique({ where: { id } });
+
   await prisma.fundingApplication.update({
     where: { id },
     data: {
@@ -150,6 +164,14 @@ export async function updateFundingApplication(
     },
   });
 
+  await logAudit({
+    action: 'update',
+    entityType: 'FundingApplication',
+    entityId: id,
+    oldValues: previous ? { type: previous.type, status: previous.status } : undefined,
+    newValues: { type: parsed.data.type, status: parsed.data.status },
+  });
+
   revalidatePath('/funding');
   revalidatePath(`/funding/${id}`);
   redirect(`/funding/${id}`);
@@ -166,6 +188,14 @@ export async function cancelFundingApplication(formData: FormData) {
     data: { status: 'CANCELLED' },
   });
 
+  await logAudit({
+    action: 'cancel',
+    entityType: 'FundingApplication',
+    entityId: id,
+    oldValues: { status: 'ACTIVE' },
+    newValues: { status: 'CANCELLED' },
+  });
+
   revalidatePath('/funding');
   revalidatePath(`/funding/${id}`);
   redirect('/funding');
@@ -180,6 +210,14 @@ export async function uncancelFundingApplication(formData: FormData) {
   await prisma.fundingApplication.update({
     where: { id },
     data: { status: 'IN_PREPARATION' },
+  });
+
+  await logAudit({
+    action: 'uncancel',
+    entityType: 'FundingApplication',
+    entityId: id,
+    oldValues: { status: 'CANCELLED' },
+    newValues: { status: 'IN_PREPARATION' },
   });
 
   revalidatePath('/funding');

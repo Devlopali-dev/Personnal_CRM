@@ -13,6 +13,7 @@ const actionLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   restore: { label: 'Restauration', tone: 'green' },
   cancel: { label: 'Annulation', tone: 'red' },
   uncancel: { label: 'Réactivation', tone: 'green' },
+  generate: { label: 'Génération', tone: 'blue' },
 };
 
 const entityLabels: Record<string, string> = {
@@ -22,6 +23,14 @@ const entityLabels: Record<string, string> = {
   Training: 'Formation',
   TrainingSession: 'Session',
   Enrollment: 'Inscription',
+  FundingApplication: 'Dossier financement',
+  Invoice: 'Facture',
+  Payment: 'Paiement',
+  Questionnaire: 'Questionnaire',
+  DocumentTemplate: 'Modèle de document',
+  Document: 'Document',
+  CommunicationReference: 'Référence de communication',
+  ExternalIntegration: 'Intégration',
 };
 
 const fmtDate = (d: Date) =>

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const InvoiceSchema = z.object({
   number: z.string().trim().optional(),
@@ -102,6 +103,14 @@ export async function createInvoice(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'Invoice',
+    entityId: invoice.id,
+    studentId: invoice.studentId ?? undefined,
+    newValues: { number: invoice.number, status: invoice.status, totalCents: invoice.totalCents },
+  });
+
   revalidatePath('/billing');
   redirect(`/billing/${invoice.id}`);
 }
@@ -137,6 +146,8 @@ export async function updateInvoice(
     parsed.data.number ||
     `INV-${new Date().getFullYear()}-${Date.now().toString(36).toUpperCase()}`;
 
+  const previous = await prisma.invoice.findUnique({ where: { id } });
+
   await prisma.$transaction(async (tx) => {
     await tx.invoiceLine.deleteMany({ where: { invoiceId: id } });
     await tx.invoice.update({
@@ -161,6 +172,15 @@ export async function updateInvoice(
     });
   });
 
+  await logAudit({
+    action: 'update',
+    entityType: 'Invoice',
+    entityId: id,
+    studentId: parsed.data.studentId ?? undefined,
+    oldValues: previous ? { number: previous.number, status: previous.status } : undefined,
+    newValues: { number, status: parsed.data.status, totalCents },
+  });
+
   revalidatePath('/billing');
   revalidatePath(`/billing/${id}`);
   redirect(`/billing/${id}`);
@@ -172,7 +192,19 @@ export async function cancelInvoice(formData: FormData) {
   const id = formData.get('id');
   if (typeof id !== 'string' || !id) return;
 
+  const previous = await prisma.invoice.findUnique({ where: { id } });
+
   await prisma.invoice.update({ where: { id }, data: { status: 'CANCELLED' } });
+
+  await logAudit({
+    action: 'cancel',
+    entityType: 'Invoice',
+    entityId: id,
+    studentId: previous?.studentId ?? undefined,
+    oldValues: { status: previous?.status },
+    newValues: { status: 'CANCELLED' },
+  });
+
   revalidatePath('/billing');
   revalidatePath(`/billing/${id}`);
   redirect('/billing');
@@ -184,7 +216,19 @@ export async function uncancelInvoice(formData: FormData) {
   const id = formData.get('id');
   if (typeof id !== 'string' || !id) return;
 
+  const previous = await prisma.invoice.findUnique({ where: { id } });
+
   await prisma.invoice.update({ where: { id }, data: { status: 'UNPAID' } });
+
+  await logAudit({
+    action: 'uncancel',
+    entityType: 'Invoice',
+    entityId: id,
+    studentId: previous?.studentId ?? undefined,
+    oldValues: { status: previous?.status },
+    newValues: { status: 'UNPAID' },
+  });
+
   revalidatePath('/billing');
   revalidatePath(`/billing/${id}`);
   redirect('/billing');
@@ -220,21 +264,36 @@ export async function recordPayment(
 
   const { invoiceId, amountCents, paymentDate, method, reference, comment } = parsed.data;
 
+  let paymentId: string | null = null;
+  let invoiceStudentId: string | null | undefined;
+
   await prisma.$transaction(async (tx) => {
     const invoice = await tx.invoice.findUnique({
       where: { id: invoiceId },
       include: { payments: { select: { amountCents: true } } },
     });
     if (!invoice) return;
+    invoiceStudentId = invoice.studentId;
 
-    await tx.payment.create({
+    const payment = await tx.payment.create({
       data: { invoiceId, amountCents, paymentDate, method, reference, comment },
     });
+    paymentId = payment.id;
 
     const paid = invoice.payments.reduce((s, p) => s + p.amountCents, 0) + amountCents;
     const status = paid >= invoice.totalCents ? 'PAID' : paid > 0 ? 'PARTIALLY_PAID' : 'UNPAID';
     await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
   });
+
+  if (paymentId) {
+    await logAudit({
+      action: 'create',
+      entityType: 'Payment',
+      entityId: paymentId,
+      studentId: invoiceStudentId ?? undefined,
+      newValues: { invoiceId, amountCents, method },
+    });
+  }
 
   revalidatePath('/billing');
   revalidatePath(`/billing/${invoiceId}`);

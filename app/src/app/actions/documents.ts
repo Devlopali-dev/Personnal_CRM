@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const DocumentTypeEnum = z.enum([
   'CONVENTION',
@@ -63,6 +64,13 @@ export async function createTemplate(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'DocumentTemplate',
+    entityId: template.id,
+    newValues: { name: template.name, type: template.type },
+  });
+
   revalidatePath('/documents');
   redirect(`/documents/templates/${template.id}`);
 }
@@ -89,6 +97,8 @@ export async function updateTemplate(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  const previous = await prisma.documentTemplate.findUnique({ where: { id } });
+
   await prisma.documentTemplate.update({
     where: { id },
     data: {
@@ -97,6 +107,14 @@ export async function updateTemplate(
       body: parsed.data.body,
       variables: parsed.data.variables ?? undefined,
     },
+  });
+
+  await logAudit({
+    action: 'update',
+    entityType: 'DocumentTemplate',
+    entityId: id,
+    oldValues: previous ? { name: previous.name, type: previous.type } : undefined,
+    newValues: { name: parsed.data.name, type: parsed.data.type },
   });
 
   revalidatePath('/documents');
@@ -111,6 +129,15 @@ export async function archiveTemplate(formData: FormData) {
   if (typeof id !== 'string' || !id) return;
 
   await prisma.documentTemplate.update({ where: { id }, data: { isArchived: true } });
+
+  await logAudit({
+    action: 'archive',
+    entityType: 'DocumentTemplate',
+    entityId: id,
+    oldValues: { isArchived: false },
+    newValues: { isArchived: true },
+  });
+
   revalidatePath('/documents');
   revalidatePath(`/documents/templates/${id}`);
   redirect('/documents/templates');
@@ -123,6 +150,15 @@ export async function unarchiveTemplate(formData: FormData) {
   if (typeof id !== 'string' || !id) return;
 
   await prisma.documentTemplate.update({ where: { id }, data: { isArchived: false } });
+
+  await logAudit({
+    action: 'restore',
+    entityType: 'DocumentTemplate',
+    entityId: id,
+    oldValues: { isArchived: true },
+    newValues: { isArchived: false },
+  });
+
   revalidatePath('/documents');
   revalidatePath(`/documents/templates/${id}`);
   redirect('/documents/templates');
@@ -157,6 +193,18 @@ export async function generateDocument(formData: FormData) {
       mimeType: 'application/pdf',
       fileHash: `pending-${Date.now().toString(36)}`,
       status: 'GENERATED',
+    },
+  });
+
+  await logAudit({
+    action: 'generate',
+    entityType: 'Document',
+    entityId: document.id,
+    studentId: document.studentId ?? undefined,
+    newValues: {
+      templateId: template.id,
+      templateName: template.name,
+      fileName: document.fileName,
     },
   });
 

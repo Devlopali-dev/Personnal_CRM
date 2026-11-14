@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { logAudit } from '@/lib/audit';
 
 const CommTypeEnum = z.enum(['PRIVATE_MESSAGE', 'STUDENT_CHANNEL', 'TRAINING_CHANNEL', 'SESSION_CHANNEL']);
 
@@ -66,6 +67,14 @@ export async function createReference(
     },
   });
 
+  await logAudit({
+    action: 'create',
+    entityType: 'CommunicationReference',
+    entityId: reference.id,
+    studentId: studentId ?? undefined,
+    newValues: { name: reference.name, type: reference.type },
+  });
+
   revalidatePath('/communications');
   redirect(`/communications/${reference.id}`);
 }
@@ -99,6 +108,8 @@ export async function updateReference(
 
   const { studentId, trainingId, sessionId, enrollmentId, ...data } = parsed.data;
 
+  const previous = await prisma.communicationReference.findUnique({ where: { id } });
+
   await prisma.$transaction(async (tx) => {
     await tx.communicationReference.update({
       where: { id },
@@ -128,6 +139,15 @@ export async function updateReference(
     }
   });
 
+  await logAudit({
+    action: 'update',
+    entityType: 'CommunicationReference',
+    entityId: id,
+    studentId: studentId ?? undefined,
+    oldValues: previous ? { name: previous.name, type: previous.type } : undefined,
+    newValues: { name: parsed.data.name, type: parsed.data.type },
+  });
+
   revalidatePath('/communications');
   revalidatePath(`/communications/${id}`);
   redirect(`/communications/${id}`);
@@ -139,7 +159,17 @@ export async function deleteReference(formData: FormData) {
   const id = formData.get('id');
   if (typeof id !== 'string' || !id) return;
 
+  const previous = await prisma.communicationReference.findUnique({ where: { id } });
+
   await prisma.communicationReference.delete({ where: { id } });
+
+  await logAudit({
+    action: 'delete',
+    entityType: 'CommunicationReference',
+    entityId: id,
+    oldValues: previous ? { name: previous.name, type: previous.type } : undefined,
+  });
+
   revalidatePath('/communications');
   redirect('/communications');
 }
