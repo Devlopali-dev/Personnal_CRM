@@ -23,7 +23,7 @@ test('admin can log in and see the dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Se connecter' }).click();
 
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('heading', { name: /Bonjour/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
 });
 
 test('sidebar shows the 12 sections and navigates', async ({ page }) => {

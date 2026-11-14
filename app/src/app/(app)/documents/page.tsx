@@ -1,10 +1,78 @@
-import { Placeholder } from '@/components/placeholder';
+import { prisma } from '@/lib/db';
+import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
-export default function DocumentsPage() {
+const docTypeLabels: Record<string, string> = {
+  CONVENTION: 'Convention',
+  CONTRACT: 'Contrat',
+  CONVOCATION: 'Convocation',
+  PROGRAM: 'Programme',
+  ATTENDANCE_SHEET: 'Feuille de présence',
+  CERTIFICATE: 'Attestation',
+  COMPLETION_CERTIFICATE: 'Certificat de réalisation',
+};
+
+const docStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
+  GENERATED: { label: 'Généré', tone: 'blue' },
+  PENDING_SIGNATURE: { label: 'À signer', tone: 'amber' },
+  SIGNED: { label: '✓ Signé', tone: 'green' },
+  ARCHIVED: { label: 'Archivé', tone: 'slate' },
+  ERROR: { label: 'Erreur', tone: 'red' },
+};
+
+export default async function DocumentsPage() {
+  const documents = await prisma.document.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: {
+      template: true,
+      student: true,
+    },
+  });
+
   return (
-    <Placeholder
-      title="Documents"
-      description="Modèles de documents et documents générés (attestations, contrats…)."
-    />
+    <>
+      <PageHeader
+        title="Documents"
+        actions={
+          <>
+            <GhostButton>+ Modèle</GhostButton>
+            <PrimaryButton>+ Générer</PrimaryButton>
+          </>
+        }
+      />
+      <TableShell>
+        <TableHead cols={['Nom', 'Type', 'Étudiant', 'Statut', 'Actions']} />
+        <tbody className="divide-y divide-slate-200">
+          {documents.map((d) => (
+            <tr key={d.id} className="hover:bg-slate-50">
+              <td className="p-3 font-medium text-slate-900">{d.fileName}</td>
+              <td className="p-3 text-slate-600">
+                {d.template ? docTypeLabels[d.template.type] ?? d.template.type : '—'}
+              </td>
+              <td className="p-3 text-slate-600">
+                {d.student ? `${d.student.lastName} ${d.student.firstName}` : '—'}
+              </td>
+              <td className="p-3">
+                <Badge tone={docStatusLabels[d.status]?.tone ?? 'slate'}>
+                  {docStatusLabels[d.status]?.label ?? d.status}
+                </Badge>
+              </td>
+              <td className="p-3">
+                <button className="text-blue-600 hover:underline">Télécharger</button>
+              </td>
+            </tr>
+          ))}
+          {documents.length === 0 && (
+            <tr>
+              <td colSpan={5} className="p-6 text-center text-slate-500">
+                Aucun document.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </TableShell>
+      <Card className="mt-3 p-3 text-xs text-slate-500">
+        Signature via Documenso (self-hosted) · génération depuis modèles à variables.
+      </Card>
+    </>
   );
 }

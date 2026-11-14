@@ -1,10 +1,70 @@
-import { Placeholder } from '@/components/placeholder';
+import { prisma } from '@/lib/db';
+import { Card, PageHeader, TableShell, TableHead } from '@/components/ui';
 
-export default function CommunicationsPage() {
+const commTypeLabels: Record<string, string> = {
+  PRIVATE_MESSAGE: 'Message privé',
+  STUDENT_CHANNEL: 'Canal étudiant',
+  TRAINING_CHANNEL: 'Canal formation',
+  SESSION_CHANNEL: 'Canal session',
+};
+
+export default async function CommunicationsPage() {
+  const refs = await prisma.communicationReference.findMany({
+    orderBy: { name: 'asc' },
+    include: {
+      students: { include: { student: true } },
+      trainings: { include: { training: true } },
+      sessions: { include: { session: true } },
+      enrollments: { include: { enrollment: { include: { student: true } } } },
+    },
+  });
+
+  const linkedLabel = (r: (typeof refs)[number]) => {
+    if (r.students.length)
+      return `${r.students[0].student.lastName} ${r.students[0].student.firstName}`;
+    if (r.trainings.length) return r.trainings[0].training.name;
+    if (r.sessions.length) return r.sessions[0].session.name ?? 'Session';
+    if (r.enrollments.length)
+      return `${r.enrollments[0].enrollment.student.lastName} ${r.enrollments[0].enrollment.student.firstName}`;
+    return '—';
+  };
+
   return (
-    <Placeholder
-      title="Communications"
-      description="Emails, notifications et messagerie (Mattermost)."
-    />
+    <>
+      <PageHeader title="Communications (Mattermost)" />
+      <TableShell>
+        <TableHead cols={['Référence', 'Type', 'Lié à', 'Lien']} />
+        <tbody className="divide-y divide-slate-200">
+          {refs.map((r) => (
+            <tr key={r.id} className="hover:bg-slate-50">
+              <td className="p-3 font-medium text-slate-900">{r.name}</td>
+              <td className="p-3 text-slate-600">{commTypeLabels[r.type] ?? r.type}</td>
+              <td className="p-3 text-slate-600">{linkedLabel(r)}</td>
+              <td className="p-3">
+                <a
+                  href={r.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-600 hover:underline"
+                >
+                  Ouvrir dans Mattermost ↗
+                </a>
+              </td>
+            </tr>
+          ))}
+          {refs.length === 0 && (
+            <tr>
+              <td colSpan={4} className="p-6 text-center text-slate-500">
+                Aucune communication.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </TableShell>
+      <Card className="mt-3 p-3 text-xs text-slate-500">
+        Références uniquement (nom + URL) — pas de duplication du contenu. Aucune API Mattermost en
+        V1.
+      </Card>
+    </>
   );
 }
