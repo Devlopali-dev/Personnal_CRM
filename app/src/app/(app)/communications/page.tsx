@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { Card, PageHeader, TableShell, TableHead } from '@/components/ui';
+import { requirePermission } from '@/lib/auth';
+import { Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const commTypeLabels: Record<string, string> = {
   PRIVATE_MESSAGE: 'Message privé',
@@ -9,6 +11,8 @@ const commTypeLabels: Record<string, string> = {
 };
 
 export default async function CommunicationsPage() {
+  await requirePermission('communication.read');
+
   const refs = await prisma.communicationReference.findMany({
     orderBy: { name: 'asc' },
     include: {
@@ -31,13 +35,27 @@ export default async function CommunicationsPage() {
 
   return (
     <>
-      <PageHeader title="Communications (Mattermost)" />
+      <PageHeader
+        title="Communications (Mattermost)"
+        actions={
+          <Link href="/communications/new">
+            <PrimaryButton>+ Nouvelle référence</PrimaryButton>
+          </Link>
+        }
+      />
       <TableShell>
         <TableHead cols={['Référence', 'Type', 'Lié à', 'Lien']} />
         <tbody className="divide-y divide-slate-200">
           {refs.map((r) => (
             <tr key={r.id} className="hover:bg-slate-50">
-              <td className="p-3 font-medium text-slate-900">{r.name}</td>
+              <td className="p-3 font-medium text-slate-900">
+                <Link
+                  href={`/communications/${r.id}`}
+                  className="hover:text-blue-600 hover:underline"
+                >
+                  {r.name}
+                </Link>
+              </td>
               <td className="p-3 text-slate-600">{commTypeLabels[r.type] ?? r.type}</td>
               <td className="p-3 text-slate-600">{linkedLabel(r)}</td>
               <td className="p-3">
