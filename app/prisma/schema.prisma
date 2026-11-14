@@ -1,0 +1,982 @@
+// ============================================================
+// ERP formation éco-conception — schéma Prisma
+// Source : DATABASE.md (Phase 0, validé utilisateur)
+// Conventions : UUID v4, montants en centimes, dates UTC, archivage logique
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// GESTION DES UTILISATEURS
+// ============================================================
+
+model User {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  name        String?
+  role        Role      @default(ADMIN)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  identities    AuthIdentity[]
+  auditLogs     AuditLog[]
+  tasks         Task[]
+  notifications Notification[]
+}
+
+enum Role {
+  ADMIN
+  TRAINER
+  ASSISTANT
+  STUDENT
+}
+
+model AuthIdentity {
+  id           String   @id @default(uuid())
+  userId       String
+  provider     String // "authentik" | "local"
+  providerId   String? // id externe Authentik (sub)
+  email        String
+  passwordHash String? // Argon2id, uniquement pour "local"
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+}
+
+model RolePermission {
+  id         String @id @default(uuid())
+  role       Role
+  permission String // ex: "student.read", "billing.write"
+
+  @@unique([role, permission])
+}
+
+// ============================================================
+// CRM — ÉTUDIANTS ET ENTREPRISES
+// ============================================================
+
+model Student {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  address       String?
+  postalCode    String?
+  city          String?
+  birthDate     DateTime?
+  companyId     String?
+  jobTitle      String?
+  internalNotes String?
+  isArchived    Boolean   @default(false)
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company                Company?                @relation(fields: [companyId], references: [id])
+  enrollments            Enrollment[]
+  orders                 Order[]
+  questionnaireResponses QuestionnaireResponse[]
+  documents              Document[]
+  communicationLinks     CommunicationStudent[]
+  emailLogs              EmailLog[]
+  auditLogs              AuditLog[]
+  waitlistEntries        WaitlistEntry[]
+  invoices               Invoice[]
+
+  @@index([lastName, firstName])
+  @@index([email])
+  @@index([companyId])
+}
+
+model Company {
+  id           String   @id @default(uuid())
+  name         String
+  siret        String?
+  address      String?
+  postalCode   String?
+  city         String?
+  contactEmail String?
+  contactPhone String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  students Student[]
+
+  @@unique([siret])
+}
+
+// ============================================================
+// FORMATIONS
+// ============================================================
+
+model Training {
+  id                  String   @id @default(uuid())
+  name                String
+  reference           String   @unique
+  description         String?
+  publicTarget        String?
+  prerequisites       String?
+  durationHours       Int
+  priceCents          Int
+  pedagogicalMethods  String?
+  skillsTargeted      String?
+  evaluationMethods   String?
+  thrivecartProductId String?
+  isActive            Boolean  @default(true)
+  isArchived          Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  versions           TrainingVersion[]
+  enrollments        Enrollment[]
+  surveys            TrainingSurvey[]
+  communicationLinks CommunicationTraining[]
+  documents          Document[]
+  trainingSessions   TrainingSession[]
+
+  @@index([name])
+}
+
+model TrainingVersion {
+  id              String   @id @default(uuid())
+  trainingId      String
+  versionNumber   Int
+  objectives      String?
+  program         String?
+  durationHours   Int
+  priceCents      Int
+  acceptedFunding String?
+  isCurrent       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  training Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+
+  @@unique([trainingId, versionNumber])
+}
+
+model TrainingSession {
+  id         String        @id @default(uuid())
+  trainingId String
+  name       String?
+  startDate  DateTime
+  endDate    DateTime
+  capacity   Int
+  status     SessionStatus @default(PREPARATION)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  training           Training               @relation(fields: [trainingId], references: [id])
+  dates              SessionDate[]
+  enrollments        Enrollment[]
+  waitlist           WaitlistEntry[]
+  documents          Document[]
+  communicationLinks CommunicationSession[]
+
+  @@index([trainingId, startDate])
+  @@index([status])
+}
+
+enum SessionStatus {
+  PREPARATION
+  OPEN
+  FULL
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model SessionDate {
+  id        String   @id @default(uuid())
+  sessionId String
+  startAt   DateTime
+  endAt     DateTime
+  location  String?
+  createdAt DateTime @default(now())
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model WaitlistEntry {
+  id        String         @id @default(uuid())
+  sessionId String
+  studentId String
+  position  Int
+  status    WaitlistStatus @default(WAITING)
+  createdAt DateTime       @default(now())
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student Student         @relation(fields: [studentId], references: [id])
+
+  @@unique([sessionId, studentId])
+}
+
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+// ============================================================
+// INSCRIPTIONS
+// ============================================================
+
+model Enrollment {
+  id         String  @id @default(uuid())
+  studentId  String
+  trainingId String
+  sessionId  String?
+
+  adminStatus       EnrollmentAdminStatus @default(RECEIVED)
+  pedagogicalStatus EnrollmentPedStatus   @default(NOT_STARTED)
+  financialStatus   EnrollmentFinStatus   @default(UNPAID)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student             Student                   @relation(fields: [studentId], references: [id])
+  training            Training                  @relation(fields: [trainingId], references: [id])
+  session             TrainingSession?          @relation(fields: [trainingSessionId], references: [id])
+  fundingApplications FundingApplication[]
+  invoices            Invoice[]
+  documents           Document[]
+  emailLogs           EmailLog[]
+  communicationLinks  CommunicationEnrollment[]
+  trainingSessionId   String?
+  payments            Payment[]
+
+  @@unique([studentId, trainingId, sessionId])
+  @@index([studentId])
+  @@index([trainingId, sessionId])
+}
+
+enum EnrollmentAdminStatus {
+  RECEIVED
+  INCOMPLETE
+  AWAITING_FUNDING
+  VALIDATED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum EnrollmentPedStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum EnrollmentFinStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  LATE
+  REFUNDED
+  CANCELLED
+}
+
+// ============================================================
+// FINANCEMENTS
+// ============================================================
+
+model FundingOrganization {
+  id        String      @id @default(uuid())
+  name      String
+  type      FundingType
+  reference String?
+  createdAt DateTime    @default(now())
+
+  fundingApplications FundingApplication[]
+
+  @@index([type])
+}
+
+enum FundingType {
+  CPF
+  OPCO
+  COMPANY
+  PRIVATE
+}
+
+model FundingApplication {
+  id                   String        @id @default(uuid())
+  enrollmentId         String
+  organizationId       String?
+  type                 FundingType
+  dossierReference     String?
+  amountRequestedCents Int?
+  amountAcceptedCents  Int?
+  requestDate          DateTime?
+  acceptanceDate       DateTime?
+  invoiceDate          DateTime?
+  invoiceNumber        String?
+  amountReceivedCents  Int?
+  receivedDate         DateTime?
+  status               FundingStatus @default(TO_CREATE)
+  comments             String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  enrollment            Enrollment           @relation(fields: [enrollmentId], references: [id])
+  organization          FundingOrganization? @relation(fields: [fundingOrganizationId], references: [id])
+  documents             Document[]
+  fundingOrganizationId String?
+
+  @@index([enrollmentId])
+  @@index([status])
+  @@index([organizationId])
+}
+
+enum FundingStatus {
+  TO_CREATE
+  IN_PREPARATION
+  SENT
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+// ============================================================
+// FACTURATION ET PAIEMENTS
+// ============================================================
+
+model Invoice {
+  id           String        @id @default(uuid())
+  number       String        @unique
+  enrollmentId String?
+  studentId    String?
+  issueDate    DateTime
+  dueDate      DateTime
+  status       InvoiceStatus @default(UNPAID)
+  totalCents   Int
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  enrollment Enrollment?   @relation(fields: [enrollmentId], references: [id])
+  student    Student?      @relation(fields: [studentId], references: [id])
+  lines      InvoiceLine[]
+  payments   Payment[]
+  orders     Order[]
+  documents  Document[]
+
+  @@index([studentId])
+  @@index([enrollmentId])
+  @@index([status])
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  LATE
+  REFUNDED
+  CANCELLED
+}
+
+model InvoiceLine {
+  id             String @id @default(uuid())
+  invoiceId      String
+  description    String
+  quantity       Int    @default(1)
+  unitPriceCents Int
+  totalCents     Int
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  invoiceId    String?
+  enrollmentId String?
+  amountCents  Int
+  paymentDate  DateTime
+  method       PaymentMethod
+  reference    String?
+  comment      String?
+  createdAt    DateTime      @default(now())
+
+  invoice    Invoice?    @relation(fields: [invoiceId], references: [id])
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
+
+  @@index([invoiceId])
+  @@index([enrollmentId])
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  CARD
+  THRIVECART
+  CPF
+  CHECK
+  OTHER
+}
+
+// ============================================================
+// COMMANDES THRIVECART (synchronisation)
+// ============================================================
+
+model Order {
+  id                String      @id @default(uuid())
+  externalId        String      @unique
+  studentId         String?
+  invoiceId         String?
+  productExternalId String?
+  productName       String?
+  amountCents       Int
+  currency          String      @default("EUR")
+  status            OrderStatus
+  processor         String?
+  reference         String?
+  orderedAt         DateTime?
+  rawPayload        Json?
+  createdAt         DateTime    @default(now())
+
+  student Student? @relation(fields: [studentId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+  refunds Refund[]
+
+  @@index([studentId])
+  @@index([productExternalId])
+  @@index([status])
+}
+
+enum OrderStatus {
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  PENDING
+  FAILED
+  CANCELLED
+}
+
+model Refund {
+  id          String   @id @default(uuid())
+  orderId     String
+  amountCents Int
+  refundedAt  DateTime
+  externalId  String?  @unique
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// QUESTIONNAIRES ET ÉVALUATIONS
+// ============================================================
+
+model Questionnaire {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions  QuestionnaireVersion[]
+  trainings TrainingSurvey[]
+}
+
+model QuestionnaireVersion {
+  id              String   @id @default(uuid())
+  questionnaireId String
+  versionNumber   Int
+  isCurrent       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  questionnaire Questionnaire           @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  questions     Question[]
+  responses     QuestionnaireResponse[]
+
+  @@unique([questionnaireId, versionNumber])
+}
+
+model Question {
+  id        String       @id @default(uuid())
+  versionId String
+  type      QuestionType
+  label     String
+  required  Boolean      @default(false)
+  order     Int
+  options   Json?
+  createdAt DateTime     @default(now())
+
+  version QuestionnaireVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  answers QuestionnaireAnswer[]
+
+  @@index([versionId])
+}
+
+enum QuestionType {
+  FREE_TEXT
+  SHORT_ANSWER
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  YES_NO
+  RATING
+  SATISFACTION_SCALE
+  NUMERIC_SCALE
+}
+
+model TrainingSurvey {
+  id              String        @id @default(uuid())
+  trainingId      String
+  questionnaireId String
+  trigger         SurveyTrigger
+
+  training      Training      @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@unique([trainingId, questionnaireId, trigger])
+}
+
+enum SurveyTrigger {
+  POSITIONING
+  ACHIEVEMENT
+  SATISFACTION_HOT
+  SATISFACTION_COLD
+  TRAINER_EVAL
+  ORGANIZATION_EVAL
+  NEEDS
+}
+
+model QuestionnaireResponse {
+  id            String         @id @default(uuid())
+  versionId     String
+  studentId     String
+  sentAt        DateTime?
+  viewedAt      DateTime?
+  completedAt   DateTime?
+  status        ResponseStatus @default(TO_SEND)
+  reminderCount Int            @default(0)
+  secureToken   String         @unique
+  createdAt     DateTime       @default(now())
+
+  version QuestionnaireVersion  @relation(fields: [versionId], references: [id])
+  student Student               @relation(fields: [studentId], references: [id])
+  answers QuestionnaireAnswer[]
+
+  @@unique([versionId, studentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+enum ResponseStatus {
+  TO_SEND
+  SENT
+  VIEWED
+  COMPLETED
+  EXPIRED
+}
+
+model QuestionnaireAnswer {
+  id         String   @id @default(uuid())
+  responseId String
+  questionId String
+  value      Json?
+  createdAt  DateTime @default(now())
+
+  response QuestionnaireResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question Question              @relation(fields: [questionId], references: [id])
+
+  @@index([responseId])
+}
+
+// ============================================================
+// DOCUMENTS ET SIGNATURES
+// ============================================================
+
+model DocumentTemplate {
+  id         String       @id @default(uuid())
+  name       String
+  type       DocumentType
+  body       String
+  variables  Json?
+  isArchived Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  documents Document[]
+}
+
+enum DocumentType {
+  CONVENTION
+  CONTRACT
+  CONVOCATION
+  PROGRAM
+  ATTENDANCE_SHEET
+  CERTIFICATE
+  COMPLETION_CERTIFICATE
+}
+
+model Document {
+  id                   String         @id @default(uuid())
+  templateId           String?
+  studentId            String?
+  enrollmentId         String?
+  trainingId           String?
+  sessionId            String?
+  filePath             String
+  fileName             String
+  mimeType             String
+  fileHash             String
+  version              Int            @default(1)
+  status               DocumentStatus @default(GENERATED)
+  thrivecartExternalId String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  template             DocumentTemplate?   @relation(fields: [documentTemplateId], references: [id])
+  student              Student?            @relation(fields: [studentId], references: [id])
+  enrollment           Enrollment?         @relation(fields: [enrollmentId], references: [id])
+  training             Training?           @relation(fields: [trainingId], references: [id])
+  session              TrainingSession?    @relation(fields: [trainingSessionId], references: [id])
+  signatures           Signature[]
+  fundingApplication   FundingApplication? @relation(fields: [fundingApplicationId], references: [id])
+  fundingApplicationId String?
+  invoice              Invoice?            @relation(fields: [invoiceId], references: [id])
+  invoiceId            String?
+  documentTemplateId   String?
+  trainingSessionId    String?
+
+  @@index([studentId])
+  @@index([enrollmentId])
+}
+
+enum DocumentStatus {
+  GENERATED
+  PENDING_SIGNATURE
+  SIGNED
+  ARCHIVED
+  ERROR
+}
+
+model Signature {
+  id             String          @id @default(uuid())
+  documentId     String
+  signerEmail    String
+  signerName     String?
+  status         SignatureStatus @default(PENDING)
+  externalId     String?
+  signedAt       DateTime?
+  certificateUrl String?
+  createdAt      DateTime        @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+enum SignatureStatus {
+  PENDING
+  SENT
+  SIGNED
+  REJECTED
+  EXPIRED
+}
+
+// ============================================================
+// COMMUNICATIONS (références Mattermost)
+// ============================================================
+
+model CommunicationReference {
+  id          String   @id @default(uuid())
+  name        String
+  type        CommType
+  url         String
+  externalId  String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  students    CommunicationStudent[]
+  trainings   CommunicationTraining[]
+  sessions    CommunicationSession[]
+  enrollments CommunicationEnrollment[]
+
+  @@index([type])
+}
+
+enum CommType {
+  PRIVATE_MESSAGE
+  STUDENT_CHANNEL
+  TRAINING_CHANNEL
+  SESSION_CHANNEL
+}
+
+model CommunicationStudent {
+  id                   String   @id @default(uuid())
+  communicationId      String
+  studentId            String
+  associationUpdatedAt DateTime @default(now())
+  createdAt            DateTime @default(now())
+
+  communication CommunicationReference @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  student       Student                @relation(fields: [studentId], references: [id])
+
+  @@unique([communicationId, studentId])
+}
+
+model CommunicationTraining {
+  id              String @id @default(uuid())
+  communicationId String
+  trainingId      String
+
+  communication CommunicationReference @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  training      Training               @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+
+  @@unique([communicationId, trainingId])
+}
+
+model CommunicationSession {
+  id              String @id @default(uuid())
+  communicationId String
+  sessionId       String
+
+  communication CommunicationReference @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  session       TrainingSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([communicationId, sessionId])
+}
+
+model CommunicationEnrollment {
+  id              String @id @default(uuid())
+  communicationId String
+  enrollmentId    String
+
+  communication CommunicationReference @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  enrollment    Enrollment             @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([communicationId, enrollmentId])
+}
+
+// ============================================================
+// EMAILS
+// ============================================================
+
+model EmailTemplate {
+  id         String     @id @default(uuid())
+  name       String
+  subject    String
+  body       String
+  variables  Json?
+  isArchived Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  emailLogs  EmailLog[]
+}
+
+model EmailLog {
+  id           String      @id @default(uuid())
+  templateId   String?
+  toEmail      String
+  subject      String
+  body         String?
+  studentId    String?
+  enrollmentId String?
+  status       EmailStatus
+  externalId   String?
+  error        String?
+  sentAt       DateTime?
+  createdAt    DateTime    @default(now())
+
+  template        EmailTemplate? @relation(fields: [emailTemplateId], references: [id])
+  student         Student?       @relation(fields: [studentId], references: [id])
+  enrollment      Enrollment?    @relation(fields: [enrollmentId], references: [id])
+  emailTemplateId String?
+
+  @@index([studentId])
+  @@index([status])
+  @@index([externalId])
+}
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  OPENED
+  CLICKED
+  FAILED
+}
+
+// ============================================================
+// INTÉGRATIONS ET ÉVÉNEMENTS
+// ============================================================
+
+model ExternalIntegration {
+  id         String    @id @default(uuid())
+  provider   String
+  name       String
+  isEnabled  Boolean   @default(true)
+  config     Json?
+  lastSyncAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  events ExternalEvent[]
+}
+
+model ExternalEvent {
+  id              String      @id @default(uuid())
+  integrationId   String
+  externalEventId String?
+  type            String
+  status          EventStatus @default(RECEIVED)
+  payload         Json?
+  error           String?
+  attempts        Int         @default(0)
+  processedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  integration ExternalIntegration @relation(fields: [integrationId], references: [id])
+
+  @@unique([integrationId, externalEventId])
+  @@index([status])
+}
+
+enum EventStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  SKIPPED
+}
+
+model WebhookDelivery {
+  id          String         @id @default(uuid())
+  eventType   String
+  payload     Json?
+  targetUrl   String
+  status      DeliveryStatus @default(PENDING)
+  attempts    Int            @default(0)
+  lastError   String?
+  createdAt   DateTime       @default(now())
+  deliveredAt DateTime?
+
+  @@index([status])
+}
+
+enum DeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  GIVEN_UP
+}
+
+// ============================================================
+// GESTION GÉNÉRALE
+// ============================================================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  oldValues  Json?
+  newValues  Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id])
+  student   Student? @relation(fields: [studentId], references: [id])
+  studentId String?
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  type        String
+  payload     Json?
+  status      TaskStatus @default(PENDING)
+  attempts    Int        @default(0)
+  nextRunAt   DateTime?
+  lastError   String?
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([status, nextRunAt])
+}
+
+enum TaskStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  GIVEN_UP
+}
+
+// ============================================================
+// QUALIOPI — AMÉLIORATION CONTINUE
+// ============================================================
+
+model ImprovementAction {
+  id               String              @id @default(uuid())
+  title            String
+  description      String?
+  category         ImprovementCategory
+  linkedEntityType String?
+  linkedEntityId   String?
+  status           ImprovementStatus   @default(OPEN)
+  dueDate          DateTime?
+  resolvedAt       DateTime?
+  evidenceNote     String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([status])
+}
+
+enum ImprovementCategory {
+  DIFFICULTY
+  COMPLAINT
+  CORRECTIVE_ACTION
+}
+
+enum ImprovementStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
