@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
+import { canAsync, Role } from '@/lib/rbac';
 import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
@@ -11,7 +12,8 @@ const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'ambe
 };
 
 export default async function AdminPage() {
-  await requirePermission('admin.read');
+  const user = await requirePermission('admin.read');
+  const canManagePermissions = await canAsync(user.role as Role, 'admin.write');
 
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'asc' },
@@ -27,6 +29,11 @@ export default async function AdminPage() {
             <Link href="/admin/audit">
               <GhostButton>Journal d&apos;audit</GhostButton>
             </Link>
+            {canManagePermissions && (
+              <Link href="/admin/permissions">
+                <GhostButton>Permissions</GhostButton>
+              </Link>
+            )}
             <Link href="/admin/new">
               <PrimaryButton>+ Nouvel utilisateur</PrimaryButton>
             </Link>

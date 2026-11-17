@@ -18,6 +18,7 @@ const actionLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
 
 const entityLabels: Record<string, string> = {
   User: 'Utilisateur',
+  Role: 'Rôle',
   ImprovementAction: 'Action qualité',
   Student: 'Étudiant',
   Training: 'Formation',

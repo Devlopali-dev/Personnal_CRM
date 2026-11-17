@@ -1,12 +1,15 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
 import {
+  ALL_PERMISSIONS,
+  PERMISSION_GROUPS,
+  ROLE_LABELS,
   ROLE_PERMISSIONS,
   Role,
   type Permission,
 } from './rbac-catalog';
 
-export { ROLE_PERMISSIONS, Role };
+export { ALL_PERMISSIONS, PERMISSION_GROUPS, ROLE_LABELS, ROLE_PERMISSIONS, Role };
 export type { Permission };
 
 export function can(role: Role, permission: Permission): boolean {
@@ -44,4 +47,14 @@ export async function getPermissionsForRole(role: Role): Promise<readonly Permis
 export async function canAsync(role: Role, permission: Permission): Promise<boolean> {
   const permissions = await getPermissionsForRole(role);
   return permissions.includes(permission);
+}
+
+// Invalide le cache mémoire des permissions — à appeler après toute
+// modification des `RolePermission` (ex. édition des rôles côté admin).
+export function invalidateRolePermissionCache(role?: Role) {
+  if (role) {
+    rolePermissionCache.delete(role);
+  } else {
+    rolePermissionCache.clear();
+  }
 }
