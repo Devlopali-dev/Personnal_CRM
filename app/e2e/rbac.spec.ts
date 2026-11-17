@@ -51,8 +51,9 @@ test('admin edits STUDENT role permissions and sees it in the audit log', async 
 
   await page.goto('/admin/audit');
   await expect(page).toHaveURL(/\/admin\/audit$/);
-  await expect(page.locator('tbody').getByText('Rôle')).toBeVisible();
-  await expect(page.locator('tbody').getByText(/STUDENT/).first()).toBeVisible();
+  const roleRow = page.locator('tbody tr').filter({ hasText: 'Rôle' }).first();
+  await expect(roleRow).toBeVisible();
+  await expect(roleRow.getByText(/STUDENT/).first()).toBeVisible();
 
   await page.goto('/admin/permissions');
   const restoredForm = page.locator('form').filter({ has: page.locator('input[value="STUDENT"]') });
