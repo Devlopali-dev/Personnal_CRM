@@ -13,6 +13,7 @@ export const navItems: NavItem[] = [
   { href: '/companies', label: 'Entreprises', icon: '🏢', permission: 'company.read' },
   { href: '/trainings', label: 'Formations', icon: '📚', permission: 'training.read' },
   { href: '/sessions', label: 'Sessions', icon: '🗓️', permission: 'session.read' },
+  { href: '/waitlists', label: 'Listes d’attente', icon: '⏳', permission: 'session.read' },
   { href: '/enrollments', label: 'Inscriptions', icon: '✍️', permission: 'enrollment.read' },
   { href: '/funding', label: 'Financements', icon: '🏦', permission: 'billing.read' },
   { href: '/funders', label: 'Financeurs', icon: '🏛️', permission: 'billing.read' },

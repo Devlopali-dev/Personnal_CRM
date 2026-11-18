@@ -27,6 +27,7 @@ const entityLabels: Record<string, string> = {
   Company: 'Entreprise',
   Training: 'Formation',
   TrainingSession: 'Session',
+  WaitlistEntry: 'Liste d’attente',
   Enrollment: 'Inscription',
   FundingApplication: 'Dossier financement',
   FundingOrganization: 'Organisme financeur',
