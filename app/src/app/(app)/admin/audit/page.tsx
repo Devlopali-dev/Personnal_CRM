@@ -35,6 +35,8 @@ const entityLabels: Record<string, string> = {
   DocumentTemplate: 'Modèle de document',
   Document: 'Document',
   CommunicationReference: 'Référence de communication',
+  EmailTemplate: 'Modèle d\u2019email',
+  EmailLog: 'Envoi d\u2019email',
   ExternalIntegration: 'Intégration',
 };
 

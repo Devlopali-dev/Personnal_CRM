@@ -35,6 +35,7 @@ async function collect() {
     sessions: new Set<string>(),
     questionnaires: new Set<string>(),
     templates: new Set<string>(),
+    emailTemplates: new Set<string>(),
     comms: new Set<string>(),
     integrations: new Set<string>(),
     improvements: new Set<string>(),
@@ -86,6 +87,12 @@ async function collect() {
   });
   templates.forEach((t) => ids.templates.add(t.id));
 
+  const emailTemplates = await prisma.emailTemplate.findMany({
+    where: { name: { startsWith: 'Convocation ' } },
+    select: { id: true },
+  });
+  emailTemplates.forEach((t) => ids.emailTemplates.add(t.id));
+
   const comms = await prisma.communicationReference.findMany({
     where: { name: { startsWith: '#etudiant-' } },
     select: { id: true },
@@ -123,7 +130,7 @@ async function main() {
   const ids = await collect();
   const {
     users, students, trainings, sessions, questionnaires,
-    templates, comms, integrations, improvements, invoices, documents: docIds,
+    templates, emailTemplates, comms, integrations, improvements, invoices, documents: docIds,
   } = ids;
   const userArr = [...users];
   const studentArr = [...students];
@@ -131,6 +138,7 @@ async function main() {
   const sessionArr = [...sessions];
   const questionnaireArr = [...questionnaires];
   const templateArr = [...templates];
+  const emailTemplateArr = [...emailTemplates];
   const commArr = [...comms];
   const integrationArr = [...integrations];
   const improvementArr = [...improvements];
@@ -139,7 +147,8 @@ async function main() {
   console.log(
     `Cibles : ${userArr.length} users, ${studentArr.length} students, ${trainingArr.length} trainings, ` +
     `${sessionArr.length} sessions, ${questionnaireArr.length} questionnaires, ${templateArr.length} templates, ` +
-    `${commArr.length} comms, ${integrationArr.length} integrations, ${improvementArr.length} améliorations, ${invoiceArr.length} invoices`,
+    `${emailTemplateArr.length} email templates, ${commArr.length} comms, ${integrationArr.length} integrations, ` +
+    `${improvementArr.length} améliorations, ${invoiceArr.length} invoices`,
   );
 
   if (studentArr.length === 0 && trainingArr.length === 0 && userArr.length === 0 && docIds.size === 0) {
@@ -214,8 +223,9 @@ async function main() {
 
   const allEntityIds = [
     ...userArr, ...studentArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
-    ...versionArr, ...templateArr, ...commArr, ...integrationArr, ...improvementArr,
-    ...invoiceArr, ...enrollmentArr, ...fundingArr, ...orderArr, ...documentArr, ...responseArr,
+    ...versionArr, ...templateArr, ...emailTemplateArr, ...commArr, ...integrationArr,
+    ...improvementArr, ...invoiceArr, ...enrollmentArr, ...fundingArr, ...orderArr,
+    ...documentArr, ...responseArr,
   ];
 
   await prisma.$transaction([
@@ -301,6 +311,8 @@ async function main() {
         ],
       },
     }),
+    prisma.emailLog.deleteMany({ where: { emailTemplateId: { in: emailTemplateArr } } }),
+    prisma.emailTemplate.deleteMany({ where: { id: { in: emailTemplateArr } } }),
     prisma.student.deleteMany({ where: { id: { in: studentArr } } }),
     prisma.auditLog.deleteMany({
       where: {
@@ -343,13 +355,13 @@ async function sweepOrphans() {
     'User', 'Student', 'Training', 'TrainingSession', 'Enrollment', 'Invoice',
     'Payment', 'Order', 'Questionnaire', 'QuestionnaireVersion', 'DocumentTemplate',
     'Document', 'CommunicationReference', 'FundingApplication', 'ImprovementAction',
-    'ExternalIntegration', 'Notification', 'Task', 'EmailLog', 'WaitlistEntry',
+    'ExternalIntegration', 'Notification', 'Task', 'EmailLog', 'EmailTemplate', 'WaitlistEntry',
   ] as const;
   const entityDelegates = [
     'user', 'student', 'training', 'trainingSession', 'enrollment', 'invoice',
     'payment', 'order', 'questionnaire', 'questionnaireVersion', 'documentTemplate',
     'document', 'communicationReference', 'fundingApplication', 'improvementAction',
-    'externalIntegration', 'notification', 'task', 'emailLog', 'waitlistEntry',
+    'externalIntegration', 'notification', 'task', 'emailLog', 'emailTemplate', 'waitlistEntry',
   ] as const;
   const existing = new Set<string>();
   for (const delegate of entityDelegates) {

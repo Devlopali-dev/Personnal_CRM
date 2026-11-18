@@ -18,6 +18,7 @@ export const navItems: NavItem[] = [
   { href: '/questionnaires', label: 'Questionnaires', icon: '📝', permission: 'questionnaire.read' },
   { href: '/documents', label: 'Documents', icon: '📄', permission: 'document.read' },
   { href: '/communications', label: 'Communications', icon: '💬', permission: 'communication.read' },
+  { href: '/emails', label: 'Emails', icon: '📧', permission: 'email.read' },
   { href: '/automations', label: 'Automatisations', icon: '⚙️', permission: 'automation.read' },
   { href: '/quality', label: 'Qualité', icon: '🛡️', permission: 'quality.read' },
   { href: '/admin', label: 'Administration', icon: '🔧', permission: 'admin.read' },

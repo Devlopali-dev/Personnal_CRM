@@ -29,6 +29,8 @@ export type Permission =
   | 'quality.write'
   | 'communication.read'
   | 'communication.write'
+  | 'email.read'
+  | 'email.write'
   | 'automation.read'
   | 'automation.write'
   | 'admin.read'
@@ -56,6 +58,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'quality.write',
     'communication.read',
     'communication.write',
+    'email.read',
+    'email.write',
     'automation.read',
     'automation.write',
     'admin.read',
@@ -73,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'quality.read',
     'quality.write',
     'communication.read',
+    'email.read',
   ],
   [Role.ASSISTANT]: [
     'dashboard.read',
@@ -91,6 +96,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'questionnaire.write',
     'communication.read',
     'communication.write',
+    'email.read',
+    'email.write',
   ],
   [Role.STUDENT]: [
     'dashboard.read',
@@ -173,6 +180,13 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     permissions: [
       { permission: 'communication.read', label: 'Consulter les communications' },
       { permission: 'communication.write', label: 'Créer / modifier les communications' },
+    ],
+  },
+  {
+    label: 'Emails',
+    permissions: [
+      { permission: 'email.read', label: 'Consulter les emails' },
+      { permission: 'email.write', label: 'Créer / modifier les emails' },
     ],
   },
   {

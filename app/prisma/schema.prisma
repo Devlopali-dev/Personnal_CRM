@@ -788,7 +788,6 @@ model EmailTemplate {
 
 model EmailLog {
   id           String      @id @default(uuid())
-  templateId   String?
   toEmail      String
   subject      String
   body         String?
