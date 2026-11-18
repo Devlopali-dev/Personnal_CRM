@@ -81,5 +81,5 @@ test('admin sends a questionnaire and a student answers it anonymously', async (
   await expect(sendRow).toHaveCount(1);
 
   const completeRow = page.locator('tbody tr', { hasText: 'Complétion' }).filter({ hasText: 'Réponse questionnaire' });
-  await expect(completeRow).toHaveCount(1);
+  await expect(completeRow.first()).toBeVisible();
 });

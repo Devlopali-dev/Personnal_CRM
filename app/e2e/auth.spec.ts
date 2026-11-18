@@ -54,6 +54,10 @@ test('logout returns to /login', async ({ page }) => {
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page).toHaveURL('/');
 
-  await page.getByRole('button', { name: /Déconnexion/i }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(async () => {
+    if (!page.url().endsWith('/login')) {
+      await page.getByRole('button', { name: /Déconnexion/i }).click();
+    }
+    await expect(page).toHaveURL(/\/login$/);
+  }).toPass({ timeout: 15_000 });
 });

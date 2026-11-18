@@ -19,6 +19,22 @@ async function openPermissions(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: 'Permissions par rôle' })).toBeVisible();
 }
 
+// Le submit d'un formulaire useActionState émis avant la fin de l'hydratation
+// React part en POST de navigation sans déclencher l'action (le champ caché
+// $ACTION_REF est vide tant que l'hydratation n'a pas eu lieu). On rejoue le
+// clic jusqu'à ce que l'état "Enregistrement…" prouve que l'action a démarré.
+async function submitForm(page: import('@playwright/test').Page, form: import('@playwright/test').Locator) {
+  const submit = form.getByRole('button', { name: /Enregistrer le rôle/i });
+  await expect(async () => {
+    await submit.click();
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Enregistrement')),
+      { polling: 50, timeout: 2000 },
+    );
+  }).toPass({ timeout: 15_000 });
+  await expect(form.getByRole('button', { name: /Enregistrer le rôle/i })).toBeVisible();
+}
+
 test('admin cannot remove admin.write from the ADMIN role', async ({ page }) => {
   test.setTimeout(90000);
   await login(page);
@@ -28,7 +44,7 @@ test('admin cannot remove admin.write from the ADMIN role', async ({ page }) => 
   const adminWrite = adminForm.locator('input[value="admin.write"]');
   await expect(adminWrite).toBeChecked();
   await adminWrite.uncheck();
-  await adminForm.getByRole('button', { name: /Enregistrer le rôle Admin/i }).click();
+  await submitForm(page, adminForm);
 
   await expect(page.getByText(/Impossible de retirer la permission/i)).toBeVisible();
   await expect(adminWrite).toBeChecked();
@@ -45,7 +61,7 @@ test('admin edits STUDENT role permissions and sees it in the audit log', async 
   await expect(docRead).toBeChecked();
 
   await docRead.uncheck();
-  await studentForm.getByRole('button', { name: /Enregistrer le rôle Étudiant/i }).click();
+  await submitForm(page, studentForm);
 
   await expect(docRead).not.toBeChecked();
 
@@ -58,6 +74,6 @@ test('admin edits STUDENT role permissions and sees it in the audit log', async 
   await page.goto('/admin/permissions');
   const restoredForm = page.locator('form').filter({ has: page.locator('input[value="STUDENT"]') });
   await restoredForm.locator('input[value="document.read"]').check();
-  await restoredForm.getByRole('button', { name: /Enregistrer le rôle Étudiant/i }).click();
+  await submitForm(page, restoredForm);
   await expect(restoredForm.locator('input[value="document.read"]')).toBeChecked();
 });
