@@ -17,6 +17,7 @@ const StudentSchema = z.object({
   city: z.string().trim().optional(),
   jobTitle: z.string().trim().optional(),
   internalNotes: z.string().trim().optional(),
+  companyId: z.string().trim().optional().or(z.literal('')),
 });
 
 export type StudentFormState = {
@@ -35,6 +36,7 @@ function normalize(data: z.infer<typeof StudentSchema>) {
     city: data.city || null,
     jobTitle: data.jobTitle || null,
     internalNotes: data.internalNotes || null,
+    companyId: data.companyId || null,
   };
 }
 
@@ -54,6 +56,7 @@ export async function createStudent(
     city: formData.get('city'),
     jobTitle: formData.get('jobTitle'),
     internalNotes: formData.get('internalNotes'),
+    companyId: formData.get('companyId'),
   });
 
   if (!parsed.success) {
@@ -101,6 +104,7 @@ export async function updateStudent(
     city: formData.get('city'),
     jobTitle: formData.get('jobTitle'),
     internalNotes: formData.get('internalNotes'),
+    companyId: formData.get('companyId'),
   });
 
   if (!parsed.success) {

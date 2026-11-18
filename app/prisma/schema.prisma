@@ -111,6 +111,7 @@ model Company {
   city         String?
   contactEmail String?
   contactPhone String?
+  isArchived   Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -320,7 +321,6 @@ enum FundingType {
 model FundingApplication {
   id                   String        @id @default(uuid())
   enrollmentId         String
-  organizationId       String?
   type                 FundingType
   dossierReference     String?
   amountRequestedCents Int?
@@ -343,7 +343,6 @@ model FundingApplication {
 
   @@index([enrollmentId])
   @@index([status])
-  @@index([organizationId])
 }
 
 enum FundingStatus {

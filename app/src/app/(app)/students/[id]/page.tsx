@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { archiveStudent, restoreStudent } from '@/app/actions/students';
+import { getCurrentUser } from '@/lib/auth';
+import { canAsync, Role } from '@/lib/rbac';
 import { Badge, Card, PageHeader } from '@/components/ui';
 
 const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
@@ -20,22 +22,27 @@ export default async function StudentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const student = await prisma.student.findUnique({
-    where: { id },
-    include: {
-      company: true,
-      enrollments: {
-        orderBy: { createdAt: 'desc' },
-        include: {
-          training: true,
-          payments: true,
+  const [student, user] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id },
+      include: {
+        company: true,
+        enrollments: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            training: true,
+            payments: true,
+          },
         },
+        documents: true,
       },
-      documents: true,
-    },
-  });
+    }),
+    getCurrentUser(),
+  ]);
 
   if (!student) notFound();
+
+  const canViewCompany = !!user && (await canAsync(user.role as Role, 'company.read'));
 
   const enrollment = student.enrollments[0];
   const admin = enrollment ? adminStatusLabels[enrollment.adminStatus] : undefined;
@@ -120,7 +127,17 @@ export default async function StudentDetailPage({
           <div>
             <h4 className="mb-2 font-semibold text-slate-900">Entreprise</h4>
             <p className="text-slate-600">
-              {student.company?.name ?? '—'}
+              {student.company ? (
+                canViewCompany ? (
+                  <Link href={`/companies/${student.company.id}`} className="text-blue-600 hover:underline">
+                    {student.company.name}
+                  </Link>
+                ) : (
+                  student.company.name
+                )
+              ) : (
+                '—'
+              )}
               <br />
               SIRET : {student.company?.siret ?? '—'}
               <br />

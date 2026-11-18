@@ -13,6 +13,8 @@ export type Permission =
   | 'dashboard.read'
   | 'student.read'
   | 'student.write'
+  | 'company.read'
+  | 'company.write'
   | 'training.read'
   | 'training.write'
   | 'session.read'
@@ -42,6 +44,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'dashboard.read',
     'student.read',
     'student.write',
+    'company.read',
+    'company.write',
     'training.read',
     'training.write',
     'session.read',
@@ -68,6 +72,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   [Role.TRAINER]: [
     'dashboard.read',
     'student.read',
+    'company.read',
     'training.read',
     'session.read',
     'session.write',
@@ -83,6 +88,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'dashboard.read',
     'student.read',
     'student.write',
+    'company.read',
+    'company.write',
     'training.read',
     'session.read',
     'session.write',
@@ -131,6 +138,13 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     permissions: [
       { permission: 'student.read', label: 'Consulter les étudiants' },
       { permission: 'student.write', label: 'Créer / modifier les étudiants' },
+    ],
+  },
+  {
+    label: 'Entreprises',
+    permissions: [
+      { permission: 'company.read', label: 'Consulter les entreprises' },
+      { permission: 'company.write', label: 'Créer / modifier les entreprises' },
     ],
   },
   {

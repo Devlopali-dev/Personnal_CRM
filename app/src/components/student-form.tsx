@@ -13,6 +13,7 @@ const errorClasses = 'mt-1 text-xs text-red-600';
 export function StudentForm({
   mode,
   student,
+  companies = [],
 }: {
   mode: 'create' | 'edit';
   student?: {
@@ -26,7 +27,9 @@ export function StudentForm({
     city: string | null;
     jobTitle: string | null;
     internalNotes: string | null;
+    companyId: string | null;
   };
+  companies?: { id: string; name: string }[];
 }) {
   const action = mode === 'create' ? createStudent : updateStudent;
   const [state, formAction, pending] = useActionState<StudentFormState, FormData>(action, {});
@@ -117,6 +120,25 @@ export function StudentForm({
           </label>
           <input id="city" name="city" className={fieldClasses} defaultValue={student?.city ?? ''} />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="companyId" className={labelClasses}>
+          Entreprise
+        </label>
+        <select
+          id="companyId"
+          name="companyId"
+          className={fieldClasses}
+          defaultValue={student?.companyId ?? ''}
+        >
+          <option value="">— Aucune —</option>
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div>

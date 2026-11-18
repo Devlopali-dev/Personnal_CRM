@@ -10,7 +10,14 @@ export default async function EditStudentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const student = await prisma.student.findUnique({ where: { id } });
+  const [student, companies] = await Promise.all([
+    prisma.student.findUnique({ where: { id } }),
+    prisma.company.findMany({
+      where: { isArchived: false },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    }),
+  ]);
 
   if (!student) notFound();
 
@@ -36,7 +43,9 @@ export default async function EditStudentPage({
             city: student.city,
             jobTitle: student.jobTitle,
             internalNotes: student.internalNotes,
+            companyId: student.companyId,
           }}
+          companies={companies}
         />
       </Card>
     </>

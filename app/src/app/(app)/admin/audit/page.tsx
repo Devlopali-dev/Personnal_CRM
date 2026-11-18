@@ -24,6 +24,7 @@ const entityLabels: Record<string, string> = {
   Role: 'Rôle',
   ImprovementAction: 'Action qualité',
   Student: 'Étudiant',
+  Company: 'Entreprise',
   Training: 'Formation',
   TrainingSession: 'Session',
   Enrollment: 'Inscription',

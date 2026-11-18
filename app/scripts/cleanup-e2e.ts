@@ -31,6 +31,7 @@ async function collect() {
   const ids = {
     users: new Set<string>(),
     students: new Set<string>(),
+    companies: new Set<string>(),
     trainings: new Set<string>(),
     sessions: new Set<string>(),
     questionnaires: new Set<string>(),
@@ -56,6 +57,20 @@ async function collect() {
     select: { id: true },
   });
   students.forEach((s) => ids.students.add(s.id));
+
+  const companies = await prisma.company.findMany({
+    where: { name: { startsWith: 'Entreprise-' } },
+    select: { id: true },
+  });
+  companies.forEach((c) => ids.companies.add(c.id));
+
+  const linkedCompanies = await prisma.student.findMany({
+    where: { companyId: { not: null }, id: { in: [...ids.students] } },
+    select: { companyId: true },
+  });
+  linkedCompanies.forEach((c) => {
+    if (c.companyId) ids.companies.add(c.companyId);
+  });
 
   const trainings = await prisma.training.findMany({
     where: {
@@ -129,11 +144,12 @@ async function collect() {
 async function main() {
   const ids = await collect();
   const {
-    users, students, trainings, sessions, questionnaires,
+    users, students, companies, trainings, sessions, questionnaires,
     templates, emailTemplates, comms, integrations, improvements, invoices, documents: docIds,
   } = ids;
   const userArr = [...users];
   const studentArr = [...students];
+  const companyArr = [...companies];
   const trainingArr = [...trainings];
   const sessionArr = [...sessions];
   const questionnaireArr = [...questionnaires];
@@ -145,7 +161,8 @@ async function main() {
   const invoiceArr = [...invoices];
 
   console.log(
-    `Cibles : ${userArr.length} users, ${studentArr.length} students, ${trainingArr.length} trainings, ` +
+    `Cibles : ${userArr.length} users, ${studentArr.length} students, ${companyArr.length} companies, ` +
+    `${trainingArr.length} trainings, ` +
     `${sessionArr.length} sessions, ${questionnaireArr.length} questionnaires, ${templateArr.length} templates, ` +
     `${emailTemplateArr.length} email templates, ${commArr.length} comms, ${integrationArr.length} integrations, ` +
     `${improvementArr.length} améliorations, ${invoiceArr.length} invoices`,
@@ -222,7 +239,7 @@ async function main() {
   const responseArr = responses.map((r) => r.id);
 
   const allEntityIds = [
-    ...userArr, ...studentArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
+    ...userArr, ...studentArr, ...companyArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
     ...versionArr, ...templateArr, ...emailTemplateArr, ...commArr, ...integrationArr,
     ...improvementArr, ...invoiceArr, ...enrollmentArr, ...fundingArr, ...orderArr,
     ...documentArr, ...responseArr,
@@ -314,6 +331,7 @@ async function main() {
     prisma.emailLog.deleteMany({ where: { emailTemplateId: { in: emailTemplateArr } } }),
     prisma.emailTemplate.deleteMany({ where: { id: { in: emailTemplateArr } } }),
     prisma.student.deleteMany({ where: { id: { in: studentArr } } }),
+    prisma.company.deleteMany({ where: { id: { in: companyArr } } }),
     prisma.auditLog.deleteMany({
       where: {
         OR: [
@@ -352,13 +370,13 @@ async function sweepOrphans() {
   const client = prisma as unknown as IdClient;
 
   const entityNames = [
-    'User', 'Student', 'Training', 'TrainingSession', 'Enrollment', 'Invoice',
+    'User', 'Student', 'Company', 'Training', 'TrainingSession', 'Enrollment', 'Invoice',
     'Payment', 'Order', 'Questionnaire', 'QuestionnaireVersion', 'DocumentTemplate',
     'Document', 'CommunicationReference', 'FundingApplication', 'ImprovementAction',
     'ExternalIntegration', 'Notification', 'Task', 'EmailLog', 'EmailTemplate', 'WaitlistEntry',
   ] as const;
   const entityDelegates = [
-    'user', 'student', 'training', 'trainingSession', 'enrollment', 'invoice',
+    'user', 'student', 'company', 'training', 'trainingSession', 'enrollment', 'invoice',
     'payment', 'order', 'questionnaire', 'questionnaireVersion', 'documentTemplate',
     'document', 'communicationReference', 'fundingApplication', 'improvementAction',
     'externalIntegration', 'notification', 'task', 'emailLog', 'emailTemplate', 'waitlistEntry',
