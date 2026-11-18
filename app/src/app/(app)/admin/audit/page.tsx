@@ -14,6 +14,9 @@ const actionLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   cancel: { label: 'Annulation', tone: 'red' },
   uncancel: { label: 'Réactivation', tone: 'green' },
   generate: { label: 'Génération', tone: 'blue' },
+  send: { label: 'Envoi', tone: 'blue' },
+  view: { label: 'Consultation', tone: 'amber' },
+  complete: { label: 'Complétion', tone: 'green' },
 };
 
 const entityLabels: Record<string, string> = {
@@ -28,6 +31,7 @@ const entityLabels: Record<string, string> = {
   Invoice: 'Facture',
   Payment: 'Paiement',
   Questionnaire: 'Questionnaire',
+  QuestionnaireResponse: 'Réponse questionnaire',
   DocumentTemplate: 'Modèle de document',
   Document: 'Document',
   CommunicationReference: 'Référence de communication',

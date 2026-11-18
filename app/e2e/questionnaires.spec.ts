@@ -47,7 +47,7 @@ test('admin creates a questionnaire with typed questions and archives it', async
   await expect(page.getByRole('button', { name: /Archiver/i })).toBeVisible();
 
   await page.getByRole('button', { name: /Archiver/i }).click();
-  await page.goto('/questionnaires');
+  await expect(page).toHaveURL(/\/questionnaires$/);
   await expect(page.getByRole('link', { name: new RegExp(qName) })).toBeVisible();
   await expect(page.getByText('Archivé').first()).toBeVisible();
 });

@@ -42,11 +42,12 @@ function parseQuestions(formData: FormData) {
   const requireds = formData.getAll('questionRequired') as string[];
   const optionsList = formData.getAll('questionOptions') as string[];
   const questions: z.infer<typeof QuestionInput>[] = [];
+  let optionIndex = 0;
   for (let i = 0; i < labels.length; i++) {
     const label = (labels[i] ?? '').trim();
     if (!label) continue;
     const type = (types[i] ?? 'FREE_TEXT') as z.infer<typeof QuestionInput>['type'];
-    const optionsRaw = (optionsList[i] ?? '').trim();
+    const optionsRaw = (optionsList[optionIndex] ?? '').trim();
     const options =
       CHOICE_TYPES.includes(type) && optionsRaw
         ? optionsRaw
@@ -54,6 +55,7 @@ function parseQuestions(formData: FormData) {
             .map((s) => s.trim())
             .filter(Boolean)
         : undefined;
+    if (CHOICE_TYPES.includes(type)) optionIndex++;
     questions.push({ label, type, required: requireds.includes(String(i)), options });
   }
   return questions;
