@@ -13,7 +13,7 @@ export default async function EditFundingApplicationPage({
 
   const { id } = await params;
 
-  const [application, enrollments, organizations] = await Promise.all([
+  const [application, enrollments] = await Promise.all([
     prisma.fundingApplication.findUnique({
       where: { id },
       select: {
@@ -43,13 +43,20 @@ export default async function EditFundingApplicationPage({
         training: { select: { name: true } },
       },
     }),
-    prisma.fundingOrganization.findMany({
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, type: true },
-    }),
   ]);
 
   if (!application) notFound();
+
+  const organizations = await prisma.fundingOrganization.findMany({
+    where: {
+      OR: [
+        { isArchived: false },
+        { id: application.fundingOrganizationId ?? '' },
+      ],
+    },
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, type: true },
+  });
 
   return (
     <>

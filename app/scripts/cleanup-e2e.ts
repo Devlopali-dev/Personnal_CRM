@@ -32,6 +32,7 @@ async function collect() {
     users: new Set<string>(),
     students: new Set<string>(),
     companies: new Set<string>(),
+    funders: new Set<string>(),
     trainings: new Set<string>(),
     sessions: new Set<string>(),
     questionnaires: new Set<string>(),
@@ -71,6 +72,12 @@ async function collect() {
   linkedCompanies.forEach((c) => {
     if (c.companyId) ids.companies.add(c.companyId);
   });
+
+  const funders = await prisma.fundingOrganization.findMany({
+    where: { name: { startsWith: 'Finauto-' } },
+    select: { id: true },
+  });
+  funders.forEach((f) => ids.funders.add(f.id));
 
   const trainings = await prisma.training.findMany({
     where: {
@@ -144,12 +151,13 @@ async function collect() {
 async function main() {
   const ids = await collect();
   const {
-    users, students, companies, trainings, sessions, questionnaires,
+    users, students, companies, funders, trainings, sessions, questionnaires,
     templates, emailTemplates, comms, integrations, improvements, invoices, documents: docIds,
   } = ids;
   const userArr = [...users];
   const studentArr = [...students];
   const companyArr = [...companies];
+  const funderArr = [...funders];
   const trainingArr = [...trainings];
   const sessionArr = [...sessions];
   const questionnaireArr = [...questionnaires];
@@ -162,6 +170,7 @@ async function main() {
 
   console.log(
     `Cibles : ${userArr.length} users, ${studentArr.length} students, ${companyArr.length} companies, ` +
+    `${funderArr.length} financeurs, ` +
     `${trainingArr.length} trainings, ` +
     `${sessionArr.length} sessions, ${questionnaireArr.length} questionnaires, ${templateArr.length} templates, ` +
     `${emailTemplateArr.length} email templates, ${commArr.length} comms, ${integrationArr.length} integrations, ` +
@@ -239,7 +248,7 @@ async function main() {
   const responseArr = responses.map((r) => r.id);
 
   const allEntityIds = [
-    ...userArr, ...studentArr, ...companyArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
+    ...userArr, ...studentArr, ...companyArr, ...funderArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
     ...versionArr, ...templateArr, ...emailTemplateArr, ...commArr, ...integrationArr,
     ...improvementArr, ...invoiceArr, ...enrollmentArr, ...fundingArr, ...orderArr,
     ...documentArr, ...responseArr,
@@ -316,6 +325,7 @@ async function main() {
     prisma.invoiceLine.deleteMany({ where: { invoiceId: { in: invoiceArr } } }),
     prisma.invoice.deleteMany({ where: { id: { in: invoiceArr } } }),
     prisma.fundingApplication.deleteMany({ where: { id: { in: fundingArr } } }),
+    prisma.fundingOrganization.deleteMany({ where: { id: { in: funderArr } } }),
     prisma.enrollment.deleteMany({ where: { id: { in: enrollmentArr } } }),
     prisma.trainingVersion.deleteMany({ where: { trainingId: { in: trainingArr } } }),
     prisma.trainingSession.deleteMany({ where: { id: { in: sessionArr } } }),
@@ -372,13 +382,15 @@ async function sweepOrphans() {
   const entityNames = [
     'User', 'Student', 'Company', 'Training', 'TrainingSession', 'Enrollment', 'Invoice',
     'Payment', 'Order', 'Questionnaire', 'QuestionnaireVersion', 'DocumentTemplate',
-    'Document', 'CommunicationReference', 'FundingApplication', 'ImprovementAction',
+    'Document', 'CommunicationReference', 'FundingApplication', 'FundingOrganization',
+    'ImprovementAction',
     'ExternalIntegration', 'Notification', 'Task', 'EmailLog', 'EmailTemplate', 'WaitlistEntry',
   ] as const;
   const entityDelegates = [
     'user', 'student', 'company', 'training', 'trainingSession', 'enrollment', 'invoice',
     'payment', 'order', 'questionnaire', 'questionnaireVersion', 'documentTemplate',
-    'document', 'communicationReference', 'fundingApplication', 'improvementAction',
+    'document',     'communicationReference', 'fundingApplication', 'fundingOrganization',
+    'improvementAction',
     'externalIntegration', 'notification', 'task', 'emailLog', 'emailTemplate', 'waitlistEntry',
   ] as const;
   const existing = new Set<string>();

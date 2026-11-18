@@ -300,11 +300,12 @@ enum EnrollmentFinStatus {
 // ============================================================
 
 model FundingOrganization {
-  id        String      @id @default(uuid())
-  name      String
-  type      FundingType
-  reference String?
-  createdAt DateTime    @default(now())
+  id         String      @id @default(uuid())
+  name       String
+  type       FundingType
+  reference  String?
+  isArchived Boolean     @default(false)
+  createdAt  DateTime    @default(now())
 
   fundingApplications FundingApplication[]
 

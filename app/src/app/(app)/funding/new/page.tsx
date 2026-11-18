@@ -17,6 +17,7 @@ export default async function NewFundingApplicationPage() {
       },
     }),
     prisma.fundingOrganization.findMany({
+      where: { isArchived: false },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, type: true },
     }),

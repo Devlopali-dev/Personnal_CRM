@@ -29,6 +29,7 @@ const entityLabels: Record<string, string> = {
   TrainingSession: 'Session',
   Enrollment: 'Inscription',
   FundingApplication: 'Dossier financement',
+  FundingOrganization: 'Organisme financeur',
   Invoice: 'Facture',
   Payment: 'Paiement',
   Questionnaire: 'Questionnaire',
