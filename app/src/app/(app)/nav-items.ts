@@ -9,6 +9,7 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { href: '/', label: 'Tableau de bord', icon: '📊', permission: 'dashboard.read' },
+  { href: '/notifications', label: 'Notifications', icon: '🔔', permission: 'notification.read' },
   { href: '/students', label: 'Étudiants', icon: '👥', permission: 'student.read' },
   { href: '/companies', label: 'Entreprises', icon: '🏢', permission: 'company.read' },
   { href: '/trainings', label: 'Formations', icon: '📚', permission: 'training.read' },

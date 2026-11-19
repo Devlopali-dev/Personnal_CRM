@@ -18,8 +18,16 @@ export function Badge({ tone = 'slate', children }: { tone?: Tone; children: Rea
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl bg-white shadow ${className}`}>{children}</div>;
+export function Card({
+  children,
+  className = '',
+  'data-id': dataId,
+}: {
+  children: ReactNode;
+  className?: string;
+  'data-id'?: string;
+}) {
+  return <div data-id={dataId} className={`rounded-xl bg-white shadow ${className}`}>{children}</div>;
 }
 
 export function PrimaryButton({ children, onClick }: { children: ReactNode; onClick?: () => void }) {

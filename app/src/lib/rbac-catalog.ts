@@ -35,6 +35,8 @@ export type Permission =
   | 'email.write'
   | 'automation.read'
   | 'automation.write'
+  | 'notification.read'
+  | 'notification.write'
   | 'admin.read'
   | 'admin.write';
 
@@ -66,6 +68,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'email.write',
     'automation.read',
     'automation.write',
+    'notification.read',
+    'notification.write',
     'admin.read',
     'admin.write',
   ],
@@ -83,6 +87,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'quality.write',
     'communication.read',
     'email.read',
+    'notification.read',
+    'notification.write',
   ],
   [Role.ASSISTANT]: [
     'dashboard.read',
@@ -105,6 +111,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'communication.write',
     'email.read',
     'email.write',
+    'notification.read',
+    'notification.write',
   ],
   [Role.STUDENT]: [
     'dashboard.read',
@@ -112,6 +120,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'questionnaire.read',
     'questionnaire.write',
     'communication.read',
+    'notification.read',
+    'notification.write',
   ],
 };
 
@@ -215,6 +225,13 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     permissions: [
       { permission: 'quality.read', label: 'Consulter la qualité' },
       { permission: 'quality.write', label: 'Créer / modifier les actions qualité' },
+    ],
+  },
+  {
+    label: 'Notifications',
+    permissions: [
+      { permission: 'notification.read', label: 'Consulter ses notifications' },
+      { permission: 'notification.write', label: 'Gérer ses notifications' },
     ],
   },
   {

@@ -43,6 +43,7 @@ const entityLabels: Record<string, string> = {
   EmailLog: 'Envoi d\u2019email',
   ExternalIntegration: 'Intégration',
   WebhookDelivery: 'Tentative de webhook',
+  Notification: 'Notification',
 };
 
 const fmtDate = (d: Date) =>
