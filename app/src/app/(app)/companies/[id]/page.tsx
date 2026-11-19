@@ -5,15 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { archiveCompany, restoreCompany } from '@/app/actions/companies';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
-
-const fmtDate = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { fmtDateTimeShort as fmtDate } from '@/lib/dates';
 
 export default async function CompanyDetailPage({
   params,

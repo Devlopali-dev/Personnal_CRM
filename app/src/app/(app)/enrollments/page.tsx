@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { Badge, Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const adminLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -61,7 +62,7 @@ export default async function EnrollmentsPage() {
               </td>
               <td className="p-3 text-slate-600">{e.training.name}</td>
               <td className="p-3 text-slate-600">
-                {e.session?.name ?? e.session?.startDate.toLocaleDateString('fr-FR') ?? '—'}
+                {e.session?.name ?? fmtDate(e.session?.startDate) ?? '—'}
               </td>
               <td className="p-3">
                 <Badge tone={adminLabels[e.adminStatus]?.tone ?? 'slate'}>

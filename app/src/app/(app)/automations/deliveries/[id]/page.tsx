@@ -4,15 +4,7 @@ import { requirePermission } from '@/lib/auth';
 import { retryWebhookDelivery, deleteWebhookDelivery } from '@/app/actions/webhook-deliveries';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
 import { DELIVERY_STATUS_LABELS } from '@/lib/delivery-status';
-
-const fmtDateTime = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { fmtDateTimeShort as fmtDateTime } from '@/lib/dates';
 
 export default async function WebhookDeliveryDetailPage({
   params,

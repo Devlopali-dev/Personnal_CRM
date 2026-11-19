@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { cancelFundingApplication, uncancelFundingApplication } from '@/app/actions/funding';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDateLong } from '@/lib/dates';
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   TO_CREATE: { label: 'À créer', tone: 'slate' },
@@ -27,7 +28,7 @@ const eur = (cents?: number | null) =>
     : (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 const dateFmt = (d?: Date | null) =>
-  d ? d.toLocaleDateString('fr-FR', { dateStyle: 'long' }) : '—';
+  d ? fmtDateLong(d) : '—';
 
 export default async function FundingApplicationDetailPage({
   params,

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, Card, PageHeader, TableShell, TableHead } from '@/components/ui';
+import { fmtDateTimeShort as fmtDate } from '@/lib/dates';
 
 const actionLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   create: { label: 'Création', tone: 'green' },
@@ -46,15 +47,6 @@ const entityLabels: Record<string, string> = {
   Task: 'Tâche technique',
   Notification: 'Notification',
 };
-
-const fmtDate = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 export default async function AuditPage() {
   await requirePermission('admin.read');

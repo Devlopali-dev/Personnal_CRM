@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { deleteAction } from '@/app/actions/quality';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const categoryLabels: Record<string, string> = {
   DIFFICULTY: 'Difficulté',
@@ -17,9 +18,6 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   DONE: { label: '✓ Terminé', tone: 'green' },
   CANCELLED: { label: 'Annulé', tone: 'slate' },
 };
-
-const fmtDate = (d: Date | null | undefined) =>
-  d ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
 
 export default async function QualityActionDetailPage({
   params,

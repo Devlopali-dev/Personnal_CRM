@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { SessionForm } from '@/components/session-form';
 import { PageHeader } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 export default async function EditSessionPage({
   params,
@@ -38,7 +39,7 @@ export default async function EditSessionPage({
 
   return (
     <>
-      <PageHeader title={`Modifier — ${session.name ?? session.startDate.toLocaleDateString('fr-FR')}`} />
+      <PageHeader title={`Modifier — ${session.name ?? fmtDate(session.startDate)}`} />
       <div className="rounded-xl border border-slate-200 bg-white p-6">
         <SessionForm mode="edit" session={session} trainings={trainings} />
       </div>

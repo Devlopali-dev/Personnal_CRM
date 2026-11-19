@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { cancelEnrollment, uncancelEnrollment } from '@/app/actions/enrollments';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const adminLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -84,7 +85,7 @@ export default async function EnrollmentDetailPage({
           <p className="text-lg font-medium text-slate-900">{enrollment.training.name}</p>
           <p className="text-sm text-slate-600">
             {enrollment.session?.name ??
-              enrollment.session?.startDate.toLocaleDateString('fr-FR') ??
+              fmtDate(enrollment.session?.startDate) ??
               'Aucune session'}
           </p>
         </Card>

@@ -39,7 +39,7 @@ export function WaitlistForm({
   mode: 'create' | 'edit';
   entry?: EntryShape;
   students: { id: string; lastName: string; firstName: string }[];
-  sessions: { id: string; name: string | null; startDate: Date }[];
+  sessions: { id: string; name: string | null; label: string }[];
 }) {
   const action = mode === 'create' ? addWaitlistEntry : updateWaitlistEntry;
   const [state, formAction, pending] = useActionState<WaitlistFormState, FormData>(action, {});
@@ -71,7 +71,7 @@ export function WaitlistForm({
             </option>
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name ?? s.startDate.toLocaleDateString('fr-FR')}
+                {s.name ?? s.label}
               </option>
             ))}
           </select>

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   WAITING: { label: 'En attente', tone: 'amber' },
@@ -41,7 +42,7 @@ export default async function WaitlistsPage() {
             <tr key={e.id} className="hover:bg-slate-50">
               <td className="p-3 font-medium text-slate-900">
                 <Link href={`/sessions/${e.session.id}`} className="hover:text-blue-600 hover:underline">
-                  {e.session.name ?? e.session.startDate.toLocaleDateString('fr-FR')}
+                  {e.session.name ?? fmtDate(e.session.startDate)}
                 </Link>
                 <span className="ml-1 text-xs text-slate-400">({e.session.training.name})</span>
               </td>
@@ -50,7 +51,7 @@ export default async function WaitlistsPage() {
                   {e.student.lastName} {e.student.firstName}
                 </Link>
               </td>
-              <td className="p-3 text-slate-600">{e.session.startDate.toLocaleDateString('fr-FR')}</td>
+              <td className="p-3 text-slate-600">{fmtDate(e.session.startDate)}</td>
               <td className="p-3 font-medium text-slate-900">
                 <Link href={`/waitlists/${e.id}`} className="hover:text-blue-600 hover:underline">
                   {e.position}

@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { cancelSession, uncancelSession } from '@/app/actions/sessions';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDate, fmtDateTime } from '@/lib/dates';
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   PREPARATION: { label: 'Préparation', tone: 'amber' },
@@ -13,7 +15,7 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   CANCELLED: { label: 'Annulée', tone: 'red' },
 };
 
-const dateFmt = (d: Date) => d.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+const dateFmt = (d: Date) => fmtDateTime(d);
 
 export default async function SessionDetailPage({
   params,
@@ -36,9 +38,12 @@ export default async function SessionDetailPage({
   return (
     <>
       <PageHeader
-        title={session.name ?? session.startDate.toLocaleDateString('fr-FR')}
+        title={session.name ?? fmtDate(session.startDate)}
         actions={
           <>
+            <Link href={`/api/exports/sessions/${session.id}/participants`}>
+              <GhostButton>Exporter participants</GhostButton>
+            </Link>
             {isCancelled ? (
               <form action={uncancelSession}>
                 <input type="hidden" name="id" value={session.id} />

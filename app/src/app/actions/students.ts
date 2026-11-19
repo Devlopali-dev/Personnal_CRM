@@ -181,3 +181,129 @@ export async function restoreStudent(formData: FormData) {
   revalidatePath('/students');
   redirect('/students');
 }
+
+export async function mergeStudents(formData: FormData) {
+  await requirePermission('student.write');
+
+  const keepId = formData.get('keepId');
+  const mergeId = formData.get('mergeId');
+  if (typeof keepId !== 'string' || typeof mergeId !== 'string' || keepId === mergeId) {
+    return;
+  }
+
+  const [keep, merge] = await Promise.all([
+    prisma.student.findUnique({ where: { id: keepId } }),
+    prisma.student.findUnique({ where: { id: mergeId } }),
+  ]);
+  if (!keep || !merge) {
+    return;
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // Doublons portant sur des contraintes d'unicité (sessionId, studentId)
+    const keepWaitlist = await tx.waitlistEntry.findMany({
+      where: { studentId: keepId },
+      select: { sessionId: true },
+    });
+    const keepWaitlistSessions = new Set(keepWaitlist.map((w) => w.sessionId));
+    await tx.waitlistEntry.deleteMany({
+      where: { studentId: mergeId, sessionId: { in: [...keepWaitlistSessions] } },
+    });
+
+    // Doublons d'inscriptions (studentId, trainingId, sessionId)
+    const keepEnrollments = await tx.enrollment.findMany({
+      where: { studentId: keepId },
+      select: { trainingId: true, sessionId: true },
+    });
+    const keepEnrollmentKeys = new Set(
+      keepEnrollments.map((e) => `${e.trainingId}|${e.sessionId ?? ''}`),
+    );
+    const mergeEnrollments = await tx.enrollment.findMany({
+      where: { studentId: mergeId },
+      select: { id: true, trainingId: true, sessionId: true },
+    });
+    await tx.enrollment.deleteMany({
+      where: {
+        id: {
+          in: mergeEnrollments
+            .filter((e) => keepEnrollmentKeys.has(`${e.trainingId}|${e.sessionId ?? ''}`))
+            .map((e) => e.id),
+        },
+      },
+    });
+
+    // Doublons de réponses questionnaire (versionId, studentId)
+    const keepResponses = await tx.questionnaireResponse.findMany({
+      where: { studentId: keepId },
+      select: { versionId: true },
+    });
+    const keepResponseVersions = new Set(keepResponses.map((r) => r.versionId));
+    await tx.questionnaireResponse.deleteMany({
+      where: { studentId: mergeId, versionId: { in: [...keepResponseVersions] } },
+    });
+
+    // Doublons de liens communication (communicationId, studentId)
+    const keepLinks = await tx.communicationStudent.findMany({
+      where: { studentId: keepId },
+      select: { communicationId: true },
+    });
+    const keepLinkIds = new Set(keepLinks.map((l) => l.communicationId));
+    await tx.communicationStudent.deleteMany({
+      where: { studentId: mergeId, communicationId: { in: [...keepLinkIds] } },
+    });
+
+    // Transfert des relations restantes
+    const repoint: readonly {
+      updateMany: (args: { where: { studentId: string }; data: { studentId: string } }) => Promise<unknown>;
+    }[] = [
+      tx.waitlistEntry,
+      tx.enrollment,
+      tx.invoice,
+      tx.order,
+      tx.questionnaireResponse,
+      tx.document,
+      tx.communicationStudent,
+      tx.emailLog,
+    ];
+    for (const model of repoint) {
+      await model.updateMany({
+        where: { studentId: mergeId },
+        data: { studentId: keepId },
+      });
+    }
+
+    await tx.student.update({
+      where: { id: keepId },
+      data: {
+        firstName: keep.firstName || merge.firstName,
+        lastName: keep.lastName || merge.lastName,
+        email: keep.email || merge.email,
+        phone: keep.phone || merge.phone,
+        address: keep.address || merge.address,
+        postalCode: keep.postalCode || merge.postalCode,
+        city: keep.city || merge.city,
+        jobTitle: keep.jobTitle || merge.jobTitle,
+        internalNotes: [keep.internalNotes, merge.internalNotes].filter(Boolean).join('\n---\n') || null,
+        companyId: keep.companyId || merge.companyId,
+      },
+    });
+
+    await tx.student.update({
+      where: { id: mergeId },
+      data: { isArchived: true, archivedAt: new Date() },
+    });
+  });
+
+  await logAudit({
+    action: 'merge',
+    entityType: 'Student',
+    entityId: keepId,
+    studentId: keepId,
+    oldValues: { mergedFrom: mergeId, lastName: merge.lastName, firstName: merge.firstName },
+    newValues: { mergedInto: keepId },
+  });
+
+  revalidatePath('/students');
+  revalidatePath(`/students/${keepId}`);
+  redirect(`/students/${keepId}`);
+}

@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { archiveTemplate, restoreTemplate, sendTemplateEmail } from '@/app/actions/emails';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDateTimeShort as fmtDate } from '@/lib/dates';
 
 const statusLabels: Record<string, string> = {
   QUEUED: 'En attente',
@@ -25,15 +26,6 @@ const toneForStatus: Record<string, 'green' | 'blue' | 'amber' | 'red' | 'slate'
   CLICKED: 'green',
   FAILED: 'red',
 };
-
-const fmtDate = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 export default async function EmailTemplateDetailPage({
   params,

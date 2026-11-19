@@ -52,7 +52,7 @@ export function EnrollmentForm({
   };
   students: { id: string; lastName: string; firstName: string }[];
   trainings: { id: string; name: string; reference: string }[];
-  sessions: { id: string; trainingId: string; name: string | null; startDate: Date }[];
+  sessions: { id: string; trainingId: string; name: string | null; label: string }[];
 }) {
   const action = mode === 'create' ? createEnrollment : updateEnrollment;
   const [state, formAction, pending] = useActionState<EnrollmentFormState, FormData>(action, {});
@@ -136,7 +136,7 @@ export function EnrollmentForm({
           <option value="">Aucune session</option>
           {trainingSessions.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name ?? s.startDate.toLocaleDateString('fr-FR')}
+              {s.name ?? s.label}
             </option>
           ))}
         </select>

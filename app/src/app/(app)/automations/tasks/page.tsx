@@ -3,15 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { TASK_STATUS_LABELS } from '@/lib/task-status';
-
-const fmtDateTime = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { fmtDateTimeShort as fmtDateTime } from '@/lib/dates';
 
 export default async function TasksPage() {
   await requirePermission('automation.read');

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { toggleUserActive } from '@/app/actions/admin';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   ADMIN: { label: 'Admin', tone: 'blue' },
@@ -11,9 +12,6 @@ const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'ambe
   ASSISTANT: { label: 'Assistant', tone: 'amber' },
   STUDENT: { label: 'Étudiant', tone: 'slate' },
 };
-
-const fmtDate = (d: Date | null | undefined) =>
-  d ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
 
 export default async function AdminUserDetailPage({
   params,

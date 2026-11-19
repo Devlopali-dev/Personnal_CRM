@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const roleLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   ADMIN: { label: 'Admin', tone: 'blue' },
@@ -62,7 +63,7 @@ export default async function AdminPage() {
                 </Badge>
               </td>
               <td className="p-3 text-slate-600">
-                {u.lastLoginAt ? u.lastLoginAt.toLocaleDateString('fr-FR') : '—'}
+                {u.lastLoginAt ? fmtDate(u.lastLoginAt) : '—'}
               </td>
             </tr>
           ))}

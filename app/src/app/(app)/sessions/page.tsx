@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   PREPARATION: { label: 'Préparation', tone: 'amber' },
@@ -26,9 +27,14 @@ export default async function SessionsPage() {
       <PageHeader
         title="Sessions de formation"
         actions={
-          <Link href="/sessions/new">
-            <PrimaryButton>+ Nouvelle session</PrimaryButton>
-          </Link>
+          <>
+            <Link href="/sessions/calendar">
+              <GhostButton>Calendrier</GhostButton>
+            </Link>
+            <Link href="/sessions/new">
+              <PrimaryButton>+ Nouvelle session</PrimaryButton>
+            </Link>
+          </>
         }
       />
       <TableShell>
@@ -41,12 +47,12 @@ export default async function SessionsPage() {
                   href={`/sessions/${s.id}`}
                   className="font-medium text-blue-600 hover:underline"
                 >
-                  {s.name ?? s.startDate.toLocaleDateString('fr-FR')}
+                  {s.name ?? fmtDate(s.startDate)}
                 </Link>
               </td>
               <td className="p-3 text-slate-600">{s.training.name}</td>
-              <td className="p-3 text-slate-600">{s.startDate.toLocaleDateString('fr-FR')}</td>
-              <td className="p-3 text-slate-600">{s.endDate.toLocaleDateString('fr-FR')}</td>
+              <td className="p-3 text-slate-600">{fmtDate(s.startDate)}</td>
+              <td className="p-3 text-slate-600">{fmtDate(s.endDate)}</td>
               <td className="p-3 text-slate-600">
                 {s._count.enrollments}/{s.capacity}
               </td>

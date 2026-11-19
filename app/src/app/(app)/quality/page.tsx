@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const categoryLabels: Record<string, string> = {
   DIFFICULTY: 'Difficulté',
@@ -46,7 +47,7 @@ export default async function QualityPage() {
               <td className="p-3 text-slate-600">{categoryLabels[a.category] ?? a.category}</td>
               <td className="p-3 text-slate-600">{a.linkedEntityId ?? '—'}</td>
               <td className="p-3 text-slate-600">
-                {a.dueDate ? a.dueDate.toLocaleDateString('fr-FR') : '—'}
+                {a.dueDate ? fmtDate(a.dueDate) : '—'}
               </td>
               <td className="p-3">
                 <Badge tone={statusLabels[a.status]?.tone ?? 'slate'}>

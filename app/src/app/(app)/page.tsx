@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { Badge, Card } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 async function getDashboardData() {
   const [studentCount, trainingCount, sessionCount, openSessionCount, unpaidInvoices] =
@@ -100,7 +101,7 @@ export default async function DashboardPage() {
                   <span className="text-slate-700">
                     {s.training.name}
                     <span className="ml-1 text-slate-400">
-                      · {s.startDate.toLocaleDateString('fr-FR')}
+                      · {fmtDate(s.startDate)}
                     </span>
                   </span>
                   <Badge tone={s.status === 'OPEN' ? 'green' : 'blue'}>

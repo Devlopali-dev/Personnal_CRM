@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { cancelInvoice, uncancelInvoice } from '@/app/actions/billing';
 import { RecordPaymentForm } from '@/components/record-payment-form';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const invoiceStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   UNPAID: { label: 'Impayé', tone: 'red' },
@@ -87,8 +88,8 @@ export default async function InvoiceDetailPage({
               : '—'}
           </div>
           <div className="mb-3 text-sm text-slate-600">
-            Émise : {invoice.issueDate.toLocaleDateString('fr-FR')} · Échéance :{' '}
-            {invoice.dueDate.toLocaleDateString('fr-FR')} · <Badge tone={status.tone}>{status.label}</Badge>
+            Émise : {fmtDate(invoice.issueDate)} · Échéance :{' '}
+            {fmtDate(invoice.dueDate)} · <Badge tone={status.tone}>{status.label}</Badge>
           </div>
           <table className="w-full text-sm">
             <thead className="border-b text-left text-slate-500">
@@ -132,7 +133,7 @@ export default async function InvoiceDetailPage({
             <tbody className="divide-y divide-slate-200 text-slate-700">
               {invoice.payments.map((p) => (
                 <tr key={p.id}>
-                  <td className="py-1">{p.paymentDate.toLocaleDateString('fr-FR')}</td>
+                  <td className="py-1">{fmtDate(p.paymentDate)}</td>
                   <td>{eur(p.amountCents)}</td>
                   <td>{methodLabels[p.method] ?? p.method}</td>
                   <td>{p.reference ?? '—'}</td>

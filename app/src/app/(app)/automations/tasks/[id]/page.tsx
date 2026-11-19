@@ -4,15 +4,7 @@ import { requirePermission } from '@/lib/auth';
 import { retryTask, deleteTask } from '@/app/actions/tasks';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
 import { TASK_STATUS_LABELS } from '@/lib/task-status';
-
-const fmtDateTime = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { fmtDateTimeShort as fmtDateTime } from '@/lib/dates';
 
 export default async function TaskDetailPage({
   params,

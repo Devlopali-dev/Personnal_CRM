@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { getIronSession, type IronSession, type SessionOptions } from 'iron-session';
+import { config } from './config';
 
 export type SessionData = {
   userId: string;
@@ -13,8 +14,7 @@ export type SessionData = {
 
 export const sessionOptions: SessionOptions = {
   cookieName: 'eco_session',
-  password:
-    process.env.SESSION_SECRET ?? 'dev-only-session-secret-change-me-0123456789abcdef',
+  password: config.sessionSecret,
   cookieOptions: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

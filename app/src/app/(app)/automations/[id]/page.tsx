@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { toggleIntegration, deleteIntegration } from '@/app/actions/automations';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDateTimeShort as fmtDateTime } from '@/lib/dates';
 
 const eventStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -11,14 +12,6 @@ const eventStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' 
   FAILED: { label: '⚠ Échec', tone: 'red' },
   SKIPPED: { label: 'Ignoré', tone: 'slate' },
 };
-
-const fmtDateTime = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 export default async function IntegrationDetailPage({
   params,

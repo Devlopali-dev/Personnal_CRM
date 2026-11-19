@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+
+const PAGE_SIZE = 25;
 
 const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -12,28 +14,50 @@ const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' 
   CANCELLED: { label: 'Annulé', tone: 'red' },
 };
 
-export default async function StudentsPage() {
-  const students = await prisma.student.findMany({
-    where: { isArchived: false },
-    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    include: {
-      company: true,
-      enrollments: {
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-        include: { training: true },
+export default async function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, students] = await prisma.$transaction([
+    prisma.student.count({ where: { isArchived: false } }),
+    prisma.student.findMany({
+      where: { isArchived: false },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        company: true,
+        enrollments: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          include: { training: true },
+        },
       },
-    },
-  });
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
       <PageHeader
         title="Étudiants"
         actions={
-          <Link href="/students/new">
-            <PrimaryButton>+ Nouvel étudiant</PrimaryButton>
-          </Link>
+          <>
+            <Link href="/students/duplicates">
+              <GhostButton>Doublons</GhostButton>
+            </Link>
+            <Link href="/api/exports/students">
+              <GhostButton>Exporter CSV</GhostButton>
+            </Link>
+            <Link href="/students/new">
+              <PrimaryButton>+ Nouvel étudiant</PrimaryButton>
+            </Link>
+          </>
         }
       />
       <TableShell>
@@ -69,6 +93,26 @@ export default async function StudentsPage() {
           )}
         </tbody>
       </TableShell>
+
+      {totalPages > 1 && (
+        <nav className="mt-4 flex items-center justify-between">
+          <p className="text-sm text-slate-500">
+            {total} étudiant{total > 1 ? 's' : ''}
+          </p>
+          <div className="flex gap-2">
+            {currentPage > 1 && (
+              <Link href={`/students?page=${currentPage - 1}`}>
+                <GhostButton>Précédent</GhostButton>
+              </Link>
+            )}
+            {currentPage < totalPages && (
+              <Link href={`/students?page=${currentPage + 1}`}>
+                <GhostButton>Suivant</GhostButton>
+              </Link>
+            )}
+          </div>
+        </nav>
+      )}
     </>
   );
 }

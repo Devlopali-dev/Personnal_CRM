@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { WaitlistForm } from '@/components/waitlist-form';
 import { PageHeader } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 export default async function EditWaitlistEntryPage({
   params,
@@ -29,11 +30,13 @@ export default async function EditWaitlistEntryPage({
 
   if (!entry) notFound();
 
+  const sessionLabels = sessions.map((s) => ({ ...s, label: fmtDate(s.startDate) }));
+
   return (
     <>
       <PageHeader title="Modifier l'entrée de liste d'attente" />
       <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <WaitlistForm mode="edit" entry={entry} students={students} sessions={sessions} />
+        <WaitlistForm mode="edit" entry={entry} students={students} sessions={sessionLabels} />
       </div>
     </>
   );

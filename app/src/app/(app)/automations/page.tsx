@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtTime } from '@/lib/dates';
 
 const eventStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -9,9 +10,6 @@ const eventStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' 
   FAILED: { label: '⚠ Échec', tone: 'red' },
   SKIPPED: { label: 'Ignoré', tone: 'slate' },
 };
-
-const fmtTime = (d: Date) =>
-  d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 export default async function AutomationsPage() {
   await requirePermission('automation.read');

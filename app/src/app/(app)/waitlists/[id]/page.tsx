@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { removeWaitlistEntry, setWaitlistStatus } from '@/app/actions/waitlists';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDate, fmtDateTime } from '@/lib/dates';
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   WAITING: { label: 'En attente', tone: 'amber' },
@@ -14,7 +15,7 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   CANCELLED: { label: 'Annulée', tone: 'slate' },
 };
 
-const dateFmt = (d: Date) => d.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+const dateFmt = (d: Date) => fmtDateTime(d);
 
 export default async function WaitlistEntryDetailPage({
   params,
@@ -65,7 +66,7 @@ export default async function WaitlistEntryDetailPage({
             Session
           </h2>
           <p className="text-lg font-medium text-slate-900">
-            {entry.session.name ?? entry.session.startDate.toLocaleDateString('fr-FR')}
+            {entry.session.name ?? fmtDate(entry.session.startDate)}
           </p>
           <p className="text-sm text-slate-600">{entry.session.training.name}</p>
           <p className="mt-1 text-sm text-slate-500">{dateFmt(entry.session.startDate)}</p>

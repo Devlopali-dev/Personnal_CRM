@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { archiveQuestionnaire, unarchiveQuestionnaire } from '@/app/actions/questionnaires';
 import { sendQuestionnaire } from '@/app/actions/questionnaire-responses';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton } from '@/components/ui';
+import { fmtDateTimeShort as fmtDate } from '@/lib/dates';
 
 const typeLabels: Record<string, string> = {
   FREE_TEXT: 'Texte libre',
@@ -24,17 +25,6 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   COMPLETED: { label: 'Complété', tone: 'green' },
   EXPIRED: { label: 'Expiré', tone: 'red' },
 };
-
-const fmtDate = (d: Date | null) =>
-  d
-    ? d.toLocaleString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '—';
 
 export default async function QuestionnaireDetailPage({
   params,

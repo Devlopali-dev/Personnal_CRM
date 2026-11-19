@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { archiveFunder, restoreFunder } from '@/app/actions/funders';
 import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { fmtDateLong } from '@/lib/dates';
 
 const typeLabels: Record<string, string> = {
   CPF: 'CPF',
@@ -24,7 +25,7 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
 };
 
 const dateFmt = (d?: Date | null) =>
-  d ? d.toLocaleDateString('fr-FR', { dateStyle: 'long' }) : '—';
+  d ? fmtDateLong(d) : '—';
 
 export default async function FunderDetailPage({
   params,

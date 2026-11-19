@@ -1,4 +1,5 @@
 import 'server-only';
+import { config } from './config';
 
 export const authentikConfig = {
   enabled: process.env.AUTHENTIK_ENABLED === 'true',
@@ -6,8 +7,7 @@ export const authentikConfig = {
   clientId: process.env.AUTHENTIK_CLIENT_ID ?? '',
   clientSecret: process.env.AUTHENTIK_CLIENT_SECRET ?? '',
   redirectUri:
-    process.env.AUTHENTIK_REDIRECT_URI ??
-    `${process.env.APP_URL ?? 'http://localhost:3000'}/api/auth/authentik/callback`,
+    process.env.AUTHENTIK_REDIRECT_URI ?? `${config.appUrl}/api/auth/authentik/callback`,
 };
 
 export function oidcEndpoint(path: string): string {

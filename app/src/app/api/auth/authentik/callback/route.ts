@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { authentikConfig, oidcEndpoint } from '@/lib/authentik';
+import { config } from '@/lib/config';
 import { getIronSession, type SessionOptions } from 'iron-session';
 import type { SessionData } from '@/lib/session';
 
 const sessionOptions: SessionOptions = {
   cookieName: 'eco_session',
-  password:
-    process.env.SESSION_SECRET ?? 'dev-only-session-secret-change-me-0123456789abcdef',
+  password: config.sessionSecret,
   cookieOptions: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -18,9 +18,7 @@ const sessionOptions: SessionOptions = {
 };
 
 function loginRedirect(message: string): NextResponse {
-  return NextResponse.redirect(
-    new URL(`/login?error=${encodeURIComponent(message)}`, process.env.APP_URL ?? 'http://localhost:3000'),
-  );
+  return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(message)}`, config.appUrl));
 }
 
 export async function GET(request: Request) {
@@ -127,5 +125,5 @@ export async function GET(request: Request) {
   session.isLoggedIn = true;
   await session.save();
 
-  return NextResponse.redirect(new URL('/', process.env.APP_URL ?? 'http://localhost:3000'));
+  return NextResponse.redirect(new URL('/', config.appUrl));
 }

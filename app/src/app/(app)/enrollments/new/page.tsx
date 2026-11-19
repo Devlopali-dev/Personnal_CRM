@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { EnrollmentForm } from '@/components/enrollment-form';
 import { PageHeader } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 export default async function NewEnrollmentPage() {
   await requirePermission('enrollment.write');
@@ -24,6 +25,8 @@ export default async function NewEnrollmentPage() {
     }),
   ]);
 
+  const sessionLabels = sessions.map((s) => ({ ...s, label: fmtDate(s.startDate) }));
+
   return (
     <>
       <PageHeader title="Nouvelle inscription" />
@@ -32,7 +35,7 @@ export default async function NewEnrollmentPage() {
           mode="create"
           students={students}
           trainings={trainings}
-          sessions={sessions}
+          sessions={sessionLabels}
         />
       </div>
     </>

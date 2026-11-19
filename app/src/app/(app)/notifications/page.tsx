@@ -9,6 +9,7 @@ import {
 } from '@/app/actions/notifications';
 import { PendingSubmit } from '@/components/pending-submit';
 import { Badge, Card, PageHeader } from '@/components/ui';
+import { fmtDateTimeShort as fmtDateTime } from '@/lib/dates';
 
 const typeLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   TEST: { label: 'Test', tone: 'blue' },
@@ -18,15 +19,6 @@ const typeLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'ambe
   DOCUMENT: { label: 'Document', tone: 'slate' },
   MESSAGE: { label: 'Message', tone: 'slate' },
 };
-
-const fmtDateTime = (d: Date) =>
-  d.toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 export default async function NotificationsPage() {
   const user = await requirePermission('notification.read');

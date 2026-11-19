@@ -5,6 +5,7 @@ import { archiveStudent, restoreStudent } from '@/app/actions/students';
 import { getCurrentUser } from '@/lib/auth';
 import { canAsync, Role } from '@/lib/rbac';
 import { Badge, Card, PageHeader } from '@/components/ui';
+import { fmtDate } from '@/lib/dates';
 
 const adminStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -181,7 +182,7 @@ export default async function StudentDetailPage({
                     currency: 'EUR',
                   })}
                   {' · '}
-                  {p.paymentDate.toLocaleDateString('fr-FR')}
+                  {fmtDate(p.paymentDate)}
                 </li>
               ))}
             </ul>
