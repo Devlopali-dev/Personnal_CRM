@@ -14,6 +14,14 @@ export function Sidebar({ role, permissions }: { role: string; permissions: read
     (item) => !item.permission || permissions.includes(item.permission),
   );
 
+  const activeHref =
+    visible
+      .map((item) => item.href)
+      .filter(
+        (href) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`),
+      )
+      .sort((a, b) => b.length - a.length)[0];
+
   return (
     <aside className="flex h-full w-60 shrink-0 flex-col bg-slate-900 text-slate-200">
       <div className="bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-4 text-lg font-bold text-white">
@@ -21,8 +29,7 @@ export function Sidebar({ role, permissions }: { role: string; permissions: read
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto py-2">
         {visible.map((item) => {
-          const active =
-            item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+          const active = item.href === activeHref;
           return (
             <Link
               key={item.href}

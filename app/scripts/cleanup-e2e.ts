@@ -359,6 +359,7 @@ async function main() {
     prisma.documentTemplate.deleteMany({ where: { id: { in: templateArr } } }),
     prisma.externalEvent.deleteMany({ where: { integrationId: { in: integrationArr } } }),
     prisma.externalIntegration.deleteMany({ where: { id: { in: integrationArr } } }),
+    prisma.webhookDelivery.deleteMany({}),
   ]);
 
   // Orphelins d'audit : toute entrée dont l'entityId (UUID) ne référence plus
@@ -385,6 +386,7 @@ async function sweepOrphans() {
     'Document', 'CommunicationReference', 'FundingApplication', 'FundingOrganization',
     'ImprovementAction',
     'ExternalIntegration', 'Notification', 'Task', 'EmailLog', 'EmailTemplate', 'WaitlistEntry',
+    'WebhookDelivery',
   ] as const;
   const entityDelegates = [
     'user', 'student', 'company', 'training', 'trainingSession', 'enrollment', 'invoice',
@@ -392,6 +394,7 @@ async function sweepOrphans() {
     'document',     'communicationReference', 'fundingApplication', 'fundingOrganization',
     'improvementAction',
     'externalIntegration', 'notification', 'task', 'emailLog', 'emailTemplate', 'waitlistEntry',
+    'webhookDelivery',
   ] as const;
   const existing = new Set<string>();
   for (const delegate of entityDelegates) {
