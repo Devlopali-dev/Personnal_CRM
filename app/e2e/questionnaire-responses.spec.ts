@@ -28,7 +28,7 @@ test('admin sends a questionnaire and a student answers it anonymously', async (
   await page.getByRole('button', { name: /Créer l’étudiant/i }).click();
   await expect(page).toHaveURL(/\/students\/([0-9a-f-]+)$/);
 
-  await page.getByRole('link', { name: 'Questionnaires' }).click();
+  await page.getByRole('link', { name: '📝 Questionnaires', exact: true }).click();
   await expect(page).toHaveURL(/\/questionnaires$/);
   await page.getByRole('button', { name: /Nouveau questionnaire/i }).click();
   await expect(page).toHaveURL(/\/questionnaires\/new$/);

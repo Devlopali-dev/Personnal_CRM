@@ -35,6 +35,7 @@ const entityLabels: Record<string, string> = {
   Payment: 'Paiement',
   Questionnaire: 'Questionnaire',
   QuestionnaireResponse: 'Réponse questionnaire',
+  TrainingSurvey: 'Questionnaire de formation',
   DocumentTemplate: 'Modèle de document',
   Document: 'Document',
   CommunicationReference: 'Référence de communication',

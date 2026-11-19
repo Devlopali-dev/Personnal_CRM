@@ -34,13 +34,15 @@ test('sidebar shows the sections and navigates', async ({ page }) => {
   await expect(page).toHaveURL('/');
 
   const sections = [
-    'Tableau de bord', 'Étudiants', 'Formations', 'Sessions', 'Inscriptions',
-    'Financements', 'Facturation', 'Questionnaires', 'Documents',
-    'Communications', 'Automatisations', 'Qualité', 'Administration',
+    '📊 Tableau de bord', '👥 Étudiants', '📚 Formations', '🗓️ Sessions', '✍️ Inscriptions',
+    '🏦 Financements', '🧾 Facturation', '📝 Questionnaires', '📄 Documents',
+    '💬 Communications', '⚙️ Automatisations', '🛡️ Qualité', '🔧 Administration',
   ];
   for (const label of sections) {
-    await expect(page.getByRole('link', { name: label })).toBeVisible();
+    await expect(page.getByRole('link', { name: label, exact: true })).toBeVisible();
   }
+
+  await expect(page.getByRole('link', { name: '🎯 Questionnaires formation', exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Étudiants' }).click();
   await expect(page).toHaveURL(/\/students$/);

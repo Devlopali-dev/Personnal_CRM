@@ -18,7 +18,7 @@ test('admin creates a questionnaire with typed questions and archives it', async
 
   const qName = `Questionnaire ${suffix}`;
 
-  await page.getByRole('link', { name: 'Questionnaires' }).click();
+  await page.getByRole('link', { name: '📝 Questionnaires', exact: true }).click();
   await expect(page).toHaveURL(/\/questionnaires$/);
   await page.getByRole('button', { name: /Nouveau questionnaire/i }).click();
   await expect(page).toHaveURL(/\/questionnaires\/new$/);
