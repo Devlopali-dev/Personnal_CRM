@@ -179,6 +179,7 @@ async function main() {
 
   if (studentArr.length === 0 && trainingArr.length === 0 && userArr.length === 0 && docIds.size === 0) {
     await prisma.notification.deleteMany({});
+    await prisma.task.deleteMany({});
     await sweepOrphans();
     await syncRolePermissions();
     console.log('Rien à nettoyer.');
@@ -354,7 +355,7 @@ async function main() {
     }),
     prisma.authIdentity.deleteMany({ where: { userId: { in: userArr } } }),
     prisma.notification.deleteMany({}),
-    prisma.task.deleteMany({ where: { createdById: { in: userArr } } }),
+    prisma.task.deleteMany({}),
     prisma.user.deleteMany({ where: { id: { in: userArr } } }),
     prisma.improvementAction.deleteMany({ where: { id: { in: improvementArr } } }),
     prisma.documentTemplate.deleteMany({ where: { id: { in: templateArr } } }),

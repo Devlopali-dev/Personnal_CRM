@@ -26,6 +26,7 @@ export const navItems: NavItem[] = [
   { href: '/emails', label: 'Emails', icon: '📧', permission: 'email.read' },
   { href: '/automations', label: 'Automatisations', icon: '⚙️', permission: 'automation.read' },
   { href: '/automations/deliveries', label: 'Tentatives de webhook', icon: '🕸️', permission: 'automation.read' },
+  { href: '/automations/tasks', label: 'File de tâches', icon: '🗂️', permission: 'automation.read' },
   { href: '/quality', label: 'Qualité', icon: '🛡️', permission: 'quality.read' },
   { href: '/admin', label: 'Administration', icon: '🔧', permission: 'admin.read' },
 ];
