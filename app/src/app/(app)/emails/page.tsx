@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { fmtDateTimeShort as fmtDate } from '@/lib/dates';
+import { isEmailProviderConfigured } from '@/lib/email';
 
 const statusLabels: Record<string, string> = {
   QUEUED: 'En attente',
@@ -26,6 +27,8 @@ const toneForStatus: Record<string, 'green' | 'blue' | 'amber' | 'red' | 'slate'
 
 export default async function EmailsPage() {
   await requirePermission('email.read');
+
+  const providerConfigured = isEmailProviderConfigured();
 
   const [templates, logs] = await Promise.all([
     prisma.emailTemplate.findMany({
@@ -127,8 +130,9 @@ export default async function EmailsPage() {
       </TableShell>
 
       <Card className="mt-3 p-3 text-xs text-slate-500">
-        V1 : envois simulés (statut « Envoyé » enregistré dans le journal) — pas encore de fournisseur
-        d&apos;email réel.
+        {providerConfigured
+          ? 'Envoi réel via Resend — les statuts de livraison (délivré, rejeté, ouvert, cliqué) sont mis à jour par le webhook.'
+          : 'Envois simulés (statut « Envoyé » enregistré dans le journal) — configurez RESEND_API_KEY pour activer l\'envoi réel.'}
       </Card>
     </>
   );

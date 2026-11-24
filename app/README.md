@@ -100,3 +100,14 @@ contre un service PostgreSQL éphémère (migrations + seed + Playwright, worker
 
 Voir `.env.example` : `DATABASE_URL`, `SESSION_SECRET` (32+ caractères),
 `LOCAL_AUTH_ENABLED`, bloc `AUTHENTIK_*` (OIDC optionnel), `ORG_TIMEZONE`, `APP_URL`.
+
+### Emails (Resend, optionnel)
+
+- `RESEND_API_KEY` — clé API Resend. Vide ⇒ les envois restent **simulés**
+  (statut « Envoyé » enregistré dans `EmailLog`).
+- `EMAIL_FROM` — expéditeur, sur un domaine vérifié chez Resend
+  (défaut `ERP Formation <onboarding@resend.dev>`).
+- `RESEND_WEBHOOK_SECRET` — secret du webhook Resend ; renseigner l'URL
+  `<APP_URL>/api/webhooks/resend` dans Resend pour recevoir les statuts de
+  livraison (`DELIVERED`, `BOUNCED`, `OPENED`, `CLICKED`, `FAILED`).
+  Sans ce secret, le webhook renvoie 400.

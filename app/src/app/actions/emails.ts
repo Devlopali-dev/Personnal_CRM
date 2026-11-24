@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
+import { isEmailProviderConfigured, sendEmail } from '@/lib/email';
 
 const TemplateSchema = z.object({
   name: z.string().trim().min(1, 'Nom requis'),
@@ -180,14 +181,23 @@ export async function sendTemplateEmail(formData: FormData) {
   const student = await prisma.student.findUnique({ where: { id: studentId } });
   if (!student) return;
 
+  const toEmail = student.email ?? '';
+  const subject = interpolate(template.subject, student);
+  const body = interpolate(template.body, student);
+
+  const providerConfigured = isEmailProviderConfigured();
+  const result = providerConfigured ? await sendEmail({ to: toEmail, subject, text: body }) : null;
+
   const log = await prisma.emailLog.create({
     data: {
       emailTemplateId: template.id,
       studentId: student.id,
-      toEmail: student.email ?? '',
-      subject: interpolate(template.subject, student),
-      body: interpolate(template.body, student),
-      status: 'SENT',
+      toEmail,
+      subject,
+      body,
+      status: result?.ok ? 'SENT' : result ? 'FAILED' : 'SENT',
+      externalId: result?.ok ? result.externalId : undefined,
+      error: result && !result.ok ? result.error : undefined,
       sentAt: new Date(),
     },
   });

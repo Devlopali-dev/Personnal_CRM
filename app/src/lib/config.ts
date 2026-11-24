@@ -8,4 +8,13 @@ export const config = {
   get sessionSecret(): string {
     return process.env.SESSION_SECRET ?? 'dev-only-session-secret-change-me-0123456789abcdef';
   },
+  get resendApiKey(): string {
+    return process.env.RESEND_API_KEY ?? '';
+  },
+  get emailFrom(): string {
+    return process.env.EMAIL_FROM ?? 'ERP Formation <onboarding@resend.dev>';
+  },
+  get resendWebhookSecret(): string {
+    return process.env.RESEND_WEBHOOK_SECRET ?? '';
+  },
 };
