@@ -1,3 +1,10 @@
+# [0.3.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.2.0...v0.3.0) (2026-11-24)
+
+
+### Features
+
+* **worker:** moteur interne de tâches, relances et webhooks sortants ([e930c37](https://github.com/Devlopali-dev/Personnal_CRM/commit/e930c3782e18c4892913fd81fa1e238680a70f3d))
+
 # [0.2.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.1.0...v0.2.0) (2026-11-24)
 
 
