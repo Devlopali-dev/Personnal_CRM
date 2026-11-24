@@ -35,6 +35,25 @@ services:
     # En production, remplacer par le build du Dockerfile (voir ROADMAP Phase 7)
     command: sh -c "cd /app && npm install && npx prisma migrate deploy && npm run dev"
 
+  # Worker interne (relances, notifications, webhooks sortants) — remplace n8n.
+  # Exécute le scheduler puis les tâches et livraisons en attente en boucle.
+  worker:
+    image: node:24-alpine
+    container_name: eco_formation_worker
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
+      APP_URL: http://localhost:3000
+      # À compléter pour l'envoi réel : RESEND_API_KEY, EMAIL_FROM
+    volumes:
+      - ./app:/app
+      - app_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "cd /app && npm install && npm run worker"
+
 volumes:
   db_data:
   app_node_modules:

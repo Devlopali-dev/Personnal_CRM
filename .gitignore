@@ -4,6 +4,8 @@
 # Recherche / caches
 .firecrawl/
 
+.codegraph
+
 # Node
 node_modules/
 .next/
