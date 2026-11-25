@@ -1,3 +1,10 @@
+# [0.4.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.3.0...v0.4.0) (2026-11-25)
+
+
+### Features
+
+* **worker:** filtrage par préfixe de type et couverture e2e du worker ([beb3c6f](https://github.com/Devlopali-dev/Personnal_CRM/commit/beb3c6fa87af56943f38d01d42f5df941a6ef8f3))
+
 # [0.3.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.2.0...v0.3.0) (2026-11-24)
 
 
