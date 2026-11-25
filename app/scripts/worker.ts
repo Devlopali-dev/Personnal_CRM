@@ -31,6 +31,8 @@ runLoop({
   maxTaskAttempts: numberFromEnv(process.env.WORKER_MAX_TASK_ATTEMPTS, 5),
   maxWebhookAttempts: numberFromEnv(process.env.WORKER_MAX_WEBHOOK_ATTEMPTS, 5),
   taskStaleMs: numberFromEnv(process.env.WORKER_TASK_STALE_MS, 300_000),
+  taskTypePrefix: process.env.WORKER_TASK_TYPE_PREFIX || undefined,
+  webhookEventTypePrefix: process.env.WORKER_EVENT_TYPE_PREFIX || undefined,
   relanceAfterDays: numberFromEnv(process.env.WORKER_RELANCE_AFTER_DAYS, 3),
   maxReminderCount: numberFromEnv(process.env.WORKER_MAX_REMINDER_COUNT, 3),
   paymentReminderAfterDays: numberFromEnv(process.env.WORKER_PAYMENT_REMINDER_AFTER_DAYS, 2),

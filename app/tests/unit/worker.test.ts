@@ -49,6 +49,10 @@ function matches(record: Row, where: Record<string, unknown> | undefined): boole
         if (actual === op.not) return false;
         continue;
       }
+      if ('startsWith' in op) {
+        if (typeof actual !== 'string' || !actual.startsWith(op.startsWith as string)) return false;
+        continue;
+      }
       const actualNum = actual as number | Date;
       if ('lt' in op && !((actualNum as number) < (op.lt as number))) return false;
       if ('lte' in op && !((actualNum as number) <= (op.lte as number))) return false;
@@ -434,6 +438,82 @@ describe('processTasks', () => {
     expect(store.task[0].status).toBe('FAILED');
     expect(store.task[0].lastError).toContain('Aucun handler');
   });
+
+  it('ne réclame que les tâches dont le type commence par le préfixe configuré', async () => {
+    const { prisma, store } = createFakeDb({
+      task: [
+        {
+          id: 't1',
+          type: 'export.invoices.2025',
+          payload: {},
+          status: 'PENDING',
+          attempts: 0,
+          nextRunAt: null,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+          updatedAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+        {
+          id: 't2',
+          type: 'export.students',
+          payload: {},
+          status: 'PENDING',
+          attempts: 0,
+          nextRunAt: null,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+          updatedAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+      ],
+    });
+
+    const stats = await processTasks({ prisma, now: () => NOW, taskTypePrefix: 'export.invoices.' });
+
+    expect(stats.tasksClaimed).toBe(1);
+    expect(stats.tasksFailed).toBe(1);
+    expect(store.task[0].status).toBe('FAILED');
+    expect(store.task[1].status).toBe('PENDING');
+  });
+
+  it('ne reprend que les tâches RUNNING obsolètes correspondant au préfixe', async () => {
+    const { prisma, store } = createFakeDb({
+      task: [
+        {
+          id: 't1',
+          type: 'export.invoices.2025',
+          payload: {},
+          status: 'RUNNING',
+          attempts: 0,
+          nextRunAt: null,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+          updatedAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+        {
+          id: 't2',
+          type: 'export.students',
+          payload: {},
+          status: 'RUNNING',
+          attempts: 0,
+          nextRunAt: null,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+          updatedAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+      ],
+    });
+
+    const stats = await processTasks({
+      prisma,
+      now: () => NOW,
+      taskTypePrefix: 'export.invoices.',
+      taskStaleMs: 5 * 60_000,
+    });
+
+    expect(stats.tasksClaimed).toBe(1);
+    expect(store.task[0].status).toBe('FAILED');
+    expect(store.task[1].status).toBe('RUNNING');
+  });
 });
 
 describe('processWebhooks', () => {
@@ -517,6 +597,47 @@ describe('processWebhooks', () => {
     expect(stats.webhooksGivenUp).toBe(1);
     expect(store.webhookDelivery[0].status).toBe('GIVEN_UP');
     expect(store.webhookDelivery[0].attempts).toBe(5);
+  });
+
+  it('ne réclame que les webhooks dont l’événement commence par le préfixe configuré', async () => {
+    const fetchImpl = vi.fn(async () => ({ ok: true }));
+    const { prisma, store } = createFakeDb({
+      webhookDelivery: [
+        {
+          id: 'w1',
+          eventType: 'order.created',
+          targetUrl: 'https://hook.test/eco',
+          payload: { a: 1 },
+          status: 'PENDING',
+          attempts: 0,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+        {
+          id: 'w2',
+          eventType: 'invoice.sent',
+          targetUrl: 'https://hook.test/eco',
+          payload: { b: 2 },
+          status: 'PENDING',
+          attempts: 0,
+          lastError: null,
+          createdAt: new Date('2025-01-10T00:00:00.000Z'),
+        },
+      ],
+    });
+
+    const stats = await processWebhooks({
+      prisma,
+      now: () => NOW,
+      webhookEventTypePrefix: 'order.',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(stats.webhooksClaimed).toBe(1);
+    expect(stats.webhooksSuccess).toBe(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(store.webhookDelivery[0].status).toBe('SUCCESS');
+    expect(store.webhookDelivery[1].status).toBe('PENDING');
   });
 });
 

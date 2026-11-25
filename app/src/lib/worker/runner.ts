@@ -20,6 +20,10 @@ export interface RunOptions extends SchedulerDeps {
   logger?: (msg: string) => void;
   scheduler?: (deps: SchedulerDeps) => Promise<number>;
   shouldContinue?: () => boolean;
+  /** Restreint le claim aux tâches dont le type commence par ce préfixe (ex. un worker dédié). */
+  taskTypePrefix?: string;
+  /** Restreint le claim aux webhooks dont l'événement commence par ce préfixe (ex. un worker dédié). */
+  webhookEventTypePrefix?: string;
 }
 
 export interface RunSummary {
@@ -45,9 +49,10 @@ function buildContext(opts: RunOptions): HandlerContext {
 async function claimTasks(opts: RunOptions): Promise<Task[]> {
   const now = opts.now?.() ?? new Date();
   const staleBefore = new Date(now.getTime() - (opts.taskStaleMs ?? WORKER_DEFAULTS.taskStaleMs));
+  const typeFilter = opts.taskTypePrefix ? { type: { startsWith: opts.taskTypePrefix } } : undefined;
 
   await opts.prisma.task.updateMany({
-    where: { status: 'RUNNING', updatedAt: { lt: staleBefore } },
+    where: { status: 'RUNNING', updatedAt: { lt: staleBefore }, ...typeFilter },
     data: { status: 'PENDING', lastError: 'Reprise automatique après interruption du worker' },
   });
 
@@ -55,6 +60,7 @@ async function claimTasks(opts: RunOptions): Promise<Task[]> {
     const found = await tx.task.findMany<Task>({
       where: {
         status: 'PENDING',
+        ...typeFilter,
         OR: [{ nextRunAt: null }, { nextRunAt: { lte: now } }],
       },
       orderBy: { createdAt: 'asc' },
@@ -151,7 +157,12 @@ export async function processWebhooks(
       payload: unknown;
       attempts: number;
     }>({
-      where: { status: 'PENDING' },
+      where: {
+        status: 'PENDING',
+        ...(opts.webhookEventTypePrefix
+          ? { eventType: { startsWith: opts.webhookEventTypePrefix } }
+          : {}),
+      },
       orderBy: { createdAt: 'asc' },
       take: opts.batchSize ?? WORKER_DEFAULTS.batchSize,
     });
