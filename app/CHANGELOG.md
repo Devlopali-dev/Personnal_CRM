@@ -1,3 +1,10 @@
+# [0.6.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.5.0...v0.6.0) (2026-11-27)
+
+
+### Features
+
+* **deploy:** Dockerfile multi-stage et Docker Compose de production (Coolify) ([fb4f29c](https://github.com/Devlopali-dev/Personnal_CRM/commit/fb4f29cb9febc9270f2de1cf01dd57a1e7eb6576))
+
 # [0.5.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.4.0...v0.5.0) (2026-11-27)
 
 
