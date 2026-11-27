@@ -1,59 +1,78 @@
+# ============================================================
+# Production — déployée par Coolify (resource « Docker Compose »).
+# Coolify charge CE fichier explicitement (« Docker Compose Location »),
+# donc l'override local (docker-compose.override.yml) n'est pas fusionné
+# en production. Voir ROADMAP Phase 7 pour les étapes Coolify.
+#
+# Variables générées par Coolify (« magic variables », id = POSTGRES) :
+#   SERVICE_USER_POSTGRES, SERVICE_PASSWORD_64_POSTGRES, SERVICE_DATABASE_POSTGRES
+# Les défauts « :-eco » permettent un « docker compose up » local sans Coolify.
+#
+# Variables à renseigner dans les Env Vars de la resource (requises) :
+#   APP_URL, SESSION_SECRET
+# Optionnelles : RESEND_*, DOCUMENSO_*, AUTHENTIK_*, ORG_TIMEZONE, WORKER_*…
+# ============================================================
 services:
   db:
     image: postgres:17-alpine
-    container_name: eco_formation_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: eco
-      POSTGRES_PASSWORD: eco
-      POSTGRES_DB: eco_formation
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${SERVICE_USER_POSTGRES:-eco}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES:-eco}
+      POSTGRES_DB: ${SERVICE_DATABASE_POSTGRES:-eco_formation}
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eco -d eco_formation"]
+      test: ["CMD-SHELL", "pg_isready -U ${SERVICE_USER_POSTGRES:-eco} -d ${SERVICE_DATABASE_POSTGRES:-eco_formation}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # Application Next.js (dev : lancer `npm run dev` côté hôte ; build ci-dessous)
-  app:
-    image: node:24-alpine
-    container_name: eco_formation_app
-    restart: unless-stopped
-    working_dir: /app
+  # Migration one-shot : applique les migrations Prisma puis s'arrête.
+  # Exclue automatiquement de la santé de la resource par Coolify
+  # (restart: no ⇒ exclu de la santé, cf. traits Coolify).
+  migrate:
+    build:
+      context: ./app
+    restart: "no"
     environment:
-      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
-      APP_URL: http://localhost:3000
-    volumes:
-      - ./app:/app
-      - app_node_modules:/app/node_modules
+      DATABASE_URL: postgresql://${SERVICE_USER_POSTGRES:-eco}:${SERVICE_PASSWORD_64_POSTGRES:-eco}@db:5432/${SERVICE_DATABASE_POSTGRES:-eco_formation}
+    command: ["npx", "prisma", "migrate", "deploy"]
     depends_on:
       db:
         condition: service_healthy
-    # En production, remplacer par le build du Dockerfile (voir ROADMAP Phase 7)
-    command: sh -c "cd /app && npm install && npx prisma migrate deploy && npm run dev"
+
+  # Application Next.js (standalone) — écoute sur le port interne 3000.
+  # Coolify route le domaine vers ce service : Domains → service `app`, port 3000.
+  app:
+    build:
+      context: ./app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${SERVICE_USER_POSTGRES:-eco}:${SERVICE_PASSWORD_64_POSTGRES:-eco}@db:5432/${SERVICE_DATABASE_POSTGRES:-eco_formation}
+      APP_URL: ${APP_URL:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   # Worker interne (relances, notifications, webhooks sortants) — remplace n8n.
-  # Exécute le scheduler puis les tâches et livraisons en attente en boucle.
   worker:
-    image: node:24-alpine
-    container_name: eco_formation_worker
+    build:
+      context: ./app
     restart: unless-stopped
-    working_dir: /app
     environment:
-      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
-      APP_URL: http://localhost:3000
-      # À compléter pour l'envoi réel : RESEND_API_KEY, EMAIL_FROM
-    volumes:
-      - ./app:/app
-      - app_node_modules:/app/node_modules
+      DATABASE_URL: postgresql://${SERVICE_USER_POSTGRES:-eco}:${SERVICE_PASSWORD_64_POSTGRES:-eco}@db:5432/${SERVICE_DATABASE_POSTGRES:-eco_formation}
+      APP_URL: ${APP_URL:?}
+    command: ["npx", "tsx", "scripts/worker.ts"]
     depends_on:
-      db:
-        condition: service_healthy
-    command: sh -c "cd /app && npm install && npm run worker"
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   db_data:
-  app_node_modules:

@@ -1,0 +1,61 @@
+# ============================================================
+# Développement local — chargé AUTOMATIQUEMENT par `docker compose`
+# (le fichier s'appelle docker-compose.override.yml).
+# Jamais utilisé par Coolify, qui charge explicitement docker-compose.yml.
+# Code bind-monté + hot reload, ports exposés, migration + worker en dev.
+#
+# NB : les variables requises (${VAR:?}) du fichier de base sont fournies
+# pour le dev via le fichier `.env` à la racine (voir .env.example).
+# ============================================================
+services:
+  db:
+    ports:
+      - "5432:5432"
+
+  migrate:
+    build: !reset null
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm install && npx prisma migrate deploy"
+    volumes:
+      - ./app:/app
+      - app_node_modules:/app/node_modules
+    environment:
+      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
+
+  app:
+    build: !reset null
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./app:/app
+      - app_node_modules:/app/node_modules
+    environment:
+      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
+      APP_URL: http://localhost:3000
+      SESSION_SECRET: dev-only-session-secret-change-me-0123456789abcdef
+    healthcheck: !reset null
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: !reset null
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run worker"
+    volumes:
+      - ./app:/app
+      - app_node_modules:/app/node_modules
+    environment:
+      DATABASE_URL: postgresql://eco:eco@db:5432/eco_formation
+      APP_URL: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  app_node_modules:
