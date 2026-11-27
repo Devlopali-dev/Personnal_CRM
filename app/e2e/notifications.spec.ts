@@ -31,6 +31,20 @@ async function submitUntilPending(
   }).toPass({ timeout: 15_000 });
 }
 
+async function deleteTestCards(
+  page: import('@playwright/test').Page,
+  cards: import('@playwright/test').Locator,
+) {
+  for (let i = 0; i < 100; i += 1) {
+    const before = await cards.count();
+    if (before === 0) break;
+    await expect(async () => {
+      await cards.first().getByRole('button', { name: /Supprimer/i }).click();
+      await expect(cards).toHaveCount(before - 1);
+    }).toPass({ timeout: 15_000 });
+  }
+}
+
 test('admin creates test notifications, marks them read and deletes them', async ({ page }) => {
   test.setTimeout(120000);
   await login(page);
@@ -40,6 +54,8 @@ test('admin creates test notifications, marks them read and deletes them', async
   await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
 
   const cards = page.locator('div.rounded-xl').filter({ hasText: 'Notification de test' });
+
+  await deleteTestCards(page, cards);
 
   await submitUntilPending(
     page,
@@ -78,7 +94,11 @@ test('admin creates test notifications, marks them read and deletes them', async
   await expect(cards.locator('span.bg-blue-500')).toHaveCount(0);
 
   for (let i = 0; i < 3; i += 1) {
-    await submitUntilPending(page, cards.first().getByRole('button', { name: /Supprimer/i }), 'Suppression');
+    const before = await cards.count();
+    await expect(async () => {
+      await cards.first().getByRole('button', { name: /Supprimer/i }).click();
+      await expect(cards).toHaveCount(before - 1);
+    }).toPass({ timeout: 15_000 });
   }
   await expect(page.getByText('Aucune notification.')).toBeVisible();
 });
@@ -108,4 +128,9 @@ test('admin sees notification creation and deletion in the audit log', async ({ 
   await expect(auditRows).toHaveCount(1);
   await expect(auditRows.getByText('Création')).toBeVisible();
   await expect(auditRows.locator('td').nth(3).getByText('Notification', { exact: true })).toBeVisible();
+
+  await page.goto('/notifications');
+  const createdCard = page.locator(`div.rounded-xl[data-id="${notificationId}"]`);
+  await expect(createdCard).toBeVisible();
+  await deleteTestCards(page, createdCard);
 });
