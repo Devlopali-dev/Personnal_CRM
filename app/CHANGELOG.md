@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.4.0...v0.5.0) (2026-11-27)
+
+
+### Features
+
+* **signatures:** intégration Documenso — envoi pour signature et webhook ([d51418b](https://github.com/Devlopali-dev/Personnal_CRM/commit/d51418b5f9dba77acc1b18a4bb8192cce05c3e7e))
+
 # [0.4.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.3.0...v0.4.0) (2026-11-25)
 
 
