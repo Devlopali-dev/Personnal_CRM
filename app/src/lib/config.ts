@@ -17,4 +17,13 @@ export const config = {
   get resendWebhookSecret(): string {
     return process.env.RESEND_WEBHOOK_SECRET ?? '';
   },
+  get documensoApiUrl(): string {
+    return process.env.DOCUMENSO_API_URL ?? 'https://app.documenso.com/api/v2';
+  },
+  get documensoApiToken(): string {
+    return process.env.DOCUMENSO_API_TOKEN ?? '';
+  },
+  get documensoWebhookSecret(): string {
+    return process.env.DOCUMENSO_WEBHOOK_SECRET ?? '';
+  },
 };

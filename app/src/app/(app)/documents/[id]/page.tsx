@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { Badge, Card, GhostButton, PageHeader } from '@/components/ui';
+import { SignatureForm } from '@/components/signature-form';
 
 const docTypeLabels: Record<string, string> = {
   CONVENTION: 'Convention',
@@ -22,6 +23,14 @@ const docStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 
   ERROR: { label: 'Erreur', tone: 'red' },
 };
 
+const signatureStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
+  PENDING: { label: 'En attente', tone: 'slate' },
+  SENT: { label: 'Envoyé', tone: 'blue' },
+  SIGNED: { label: 'Signé', tone: 'green' },
+  REJECTED: { label: 'Refusé', tone: 'red' },
+  EXPIRED: { label: 'Expiré', tone: 'amber' },
+};
+
 export default async function DocumentDetailPage({
   params,
 }: {
@@ -33,10 +42,16 @@ export default async function DocumentDetailPage({
 
   const document = await prisma.document.findUnique({
     where: { id },
-    include: { template: true, student: true },
+    include: {
+      template: true,
+      student: true,
+      signatures: { orderBy: { createdAt: 'asc' } },
+    },
   });
 
   if (!document) notFound();
+
+  const canRequest = document.status === 'GENERATED' && Boolean(document.template);
 
   return (
     <>
@@ -99,12 +114,42 @@ export default async function DocumentDetailPage({
           </div>
         </dl>
       </Card>
+
       <Card className="mt-4 p-5">
-        <p className="text-xs text-slate-500">
-          Génération depuis modèles à variables · signature via Documenso (self-hosted) hors scope
-          V1.
-        </p>
+        <h2 className="mb-3 font-semibold text-slate-900">Signatures</h2>
+        {document.signatures.length > 0 ? (
+          <ul className="divide-y divide-slate-200">
+            {document.signatures.map((s) => (
+              <li key={s.id} data-id={s.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="font-medium text-slate-900">{s.signerEmail}</p>
+                  <p className="text-xs text-slate-500">
+                    {s.signerName ?? '—'}
+                    {s.signedAt ? ` · signé le ${s.signedAt.toLocaleDateString('fr-FR')}` : ''}
+                  </p>
+                </div>
+                <Badge tone={signatureStatusLabels[s.status]?.tone ?? 'slate'}>
+                  {signatureStatusLabels[s.status]?.label ?? s.status}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-500">Aucune signature demandée.</p>
+        )}
       </Card>
+
+      {canRequest && (
+        <Card className="mt-4 p-5">
+          <h2 className="mb-3 font-semibold text-slate-900">Envoyer pour signature</h2>
+          <div className="max-w-sm">
+            <SignatureForm
+              documentId={document.id}
+              defaultEmail={document.student?.email ?? undefined}
+            />
+          </div>
+        </Card>
+      )}
     </>
   );
 }

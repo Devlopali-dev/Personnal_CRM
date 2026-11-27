@@ -111,3 +111,15 @@ Voir `.env.example` : `DATABASE_URL`, `SESSION_SECRET` (32+ caractères),
   `<APP_URL>/api/webhooks/resend` dans Resend pour recevoir les statuts de
   livraison (`DELIVERED`, `BOUNCED`, `OPENED`, `CLICKED`, `FAILED`).
   Sans ce secret, le webhook renvoie 400.
+
+### Signatures (Documenso, optionnel)
+
+- `DOCUMENSO_API_URL` — base de l'API v2 Documenso (défaut cloud
+  `https://app.documenso.com/api/v2` ; self-hosted possible en renseignant
+  votre instance).
+- `DOCUMENSO_API_TOKEN` — jeton d'API. Vide ⇒ l'envoi pour signature reste
+  **simulé** (statut « À signer » sur le document, sans appel réel).
+- `DOCUMENSO_WEBHOOK_SECRET` — secret du webhook entrant ; renseigner l'URL
+  `<APP_URL>/api/webhooks/documenso` dans Documenso pour recevoir
+  `DOCUMENT_SIGNED`, `DOCUMENT_COMPLETED` (⇒ « ✓ Signé ») et
+  `DOCUMENT_REJECTED` (⇒ « Erreur »). Sans ce secret, le webhook renvoie 400.

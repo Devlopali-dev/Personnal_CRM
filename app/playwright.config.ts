@@ -25,5 +25,8 @@ export default defineConfig({
     url: 'http://localhost:3000/login',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      DOCUMENSO_WEBHOOK_SECRET: process.env.DOCUMENSO_WEBHOOK_SECRET ?? 'e2e-documenso-secret',
+    },
   },
 });

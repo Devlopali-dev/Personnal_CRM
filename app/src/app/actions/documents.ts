@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
+import { isDocumensoConfigured, renderPdf, sendForSignature } from '@/lib/documenso-core';
 
 const DocumentTypeEnum = z.enum([
   'CONVENTION',
@@ -210,5 +211,95 @@ export async function generateDocument(formData: FormData) {
 
   revalidatePath('/documents');
   revalidatePath(`/documents/templates/${template.id}`);
+  redirect(`/documents/${document.id}`);
+}
+
+export type SignatureFormState = {
+  errors?: Record<string, string[] | undefined>;
+  formError?: string;
+};
+
+export async function requestSignature(
+  _prev: SignatureFormState | undefined,
+  formData: FormData,
+): Promise<SignatureFormState> {
+  await requirePermission('document.write');
+
+  const documentId = formData.get('documentId');
+  const signerEmail = formData.get('signerEmail');
+  if (typeof documentId !== 'string' || !documentId) {
+    return { formError: 'Identifiant du document manquant.' };
+  }
+
+  const document = await prisma.document.findUnique({
+    where: { id: documentId },
+    include: { template: true, student: true },
+  });
+  if (!document) return { formError: 'Document introuvable.' };
+  if (!document.template) return { formError: 'Le document n’a pas de modèle associé.' };
+
+  const email =
+    typeof signerEmail === 'string' && signerEmail.trim()
+      ? signerEmail.trim()
+      : document.student?.email ?? '';
+  if (!email) {
+    return { formError: 'Adresse email du signataire manquante.' };
+  }
+
+  const pdf = await renderPdf(document.template.body, {
+    nom: document.student?.lastName ?? '',
+    prenom: document.student?.firstName ?? '',
+    email,
+  });
+
+  const signature = await prisma.signature.create({
+    data: {
+      documentId: document.id,
+      signerEmail: email,
+      signerName: document.student ? `${document.student.lastName} ${document.student.firstName}` : undefined,
+      status: 'PENDING',
+    },
+  });
+
+  const result = await sendForSignature({
+    pdf,
+    filename: document.fileName,
+    title: document.template.name,
+    externalId: signature.id,
+    signer: { email, name: signature.signerName ?? undefined },
+  });
+
+  if (!result.ok && isDocumensoConfigured()) {
+    await prisma.signature.update({
+      where: { id: signature.id },
+      data: { status: 'PENDING', externalId: null, signedAt: null },
+    });
+    return { formError: `Échec de l’envoi pour signature : ${result.error}` };
+  }
+
+  await prisma.$transaction([
+    prisma.signature.update({
+      where: { id: signature.id },
+      data: {
+        status: 'SENT',
+        externalId: signature.id,
+        signedAt: new Date(),
+      },
+    }),
+    prisma.document.update({
+      where: { id: document.id },
+      data: { status: 'PENDING_SIGNATURE' },
+    }),
+  ]);
+
+  await logAudit({
+    action: 'send',
+    entityType: 'Document',
+    entityId: document.id,
+    studentId: document.studentId ?? undefined,
+    newValues: { status: 'PENDING_SIGNATURE', signerEmail: email },
+  });
+
+  revalidatePath(`/documents/${document.id}`);
   redirect(`/documents/${document.id}`);
 }
