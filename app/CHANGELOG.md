@@ -1,3 +1,10 @@
+## [0.8.2](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.1...v0.8.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **auth:** rendu bloquant (instant = false) sur les pages auth pour lever le warning de prerendering ([60b444b](https://github.com/Devlopali-dev/Personnal_CRM/commit/60b444bcb5199dfb521f75b7297d631b560a29c0))
+
 ## [0.8.1](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.0...v0.8.1) (2026-11-28)
 
 
