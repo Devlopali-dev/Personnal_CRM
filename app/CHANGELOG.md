@@ -1,3 +1,10 @@
+# [0.8.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.7.0...v0.8.0) (2026-11-28)
+
+
+### Features
+
+* **auth:** réinitialisation du mot de passe self-service (mot de passe oublié) ([ad395f2](https://github.com/Devlopali-dev/Personnal_CRM/commit/ad395f2e894f615dcd4809a7c1e4f6fc828c7ada))
+
 # [0.7.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.6.0...v0.7.0) (2026-11-28)
 
 
