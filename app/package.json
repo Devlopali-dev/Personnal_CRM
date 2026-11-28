@@ -18,7 +18,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:cleanup-e2e": "tsx scripts/cleanup-e2e.ts",
     "worker": "tsx scripts/worker.ts",
-    "postinstall": "prisma generate"
+    "release": "semantic-release",
+    "release:check": "semantic-release --dry-run",
+    "postinstall": "prisma generate && git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
