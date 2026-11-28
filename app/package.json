@@ -1,6 +1,6 @@
 {
   "name": "eco-formation-erp",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -18,7 +18,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:cleanup-e2e": "tsx scripts/cleanup-e2e.ts",
     "worker": "tsx scripts/worker.ts",
-    "release": "semantic-release",
+    "release": "CI=true semantic-release",
     "release:check": "semantic-release --dry-run",
     "postinstall": "prisma generate && (command -v git >/dev/null 2>&1 && git config core.hooksPath .githooks || true)"
   },

@@ -1,3 +1,10 @@
+## [0.8.1](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.0...v0.8.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **build:** postinstall tolérant sans git dans les images Docker (node:alpine) ([5a4bd41](https://github.com/Devlopali-dev/Personnal_CRM/commit/5a4bd4121a0a5cc723c1e194a85c41dc5d2940b4))
+
 # [0.8.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.7.0...v0.8.0) (2026-11-28)
 
 
