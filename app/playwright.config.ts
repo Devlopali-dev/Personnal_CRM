@@ -31,6 +31,9 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DOCUMENSO_WEBHOOK_SECRET: process.env.DOCUMENSO_WEBHOOK_SECRET ?? 'e2e-documenso-secret',
+      // Pas de RESEND_API_KEY : la suite e2e ne doit JAMAIS envoyer d'email
+      // réel. Le fournisseur non configuré garde le chemin "envoi simulé"
+      // (emails.spec) et requestPasswordReset renvoie son message générique.
       // Évite que l'overlay d'erreur de dev (prerendering "uncached data",
       // déclenché par connection()/fetch hors Suspense sous charge) monte un
       // portail qui intercepte les clics Playwright (flake auth.spec logout).

@@ -30,6 +30,15 @@ export default async function LoginPage() {
         <div className="bg-white px-6 py-8 shadow sm:rounded-lg sm:px-10">
           <LoginForm />
 
+          <div className="mt-4 text-sm">
+            <Link
+              href="/forgot-password"
+              className="font-medium text-emerald-600 hover:text-emerald-500"
+            >
+              Mot de passe oublié&nbsp;?
+            </Link>
+          </div>
+
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
