@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:setup": "DATABASE_URL=${DATABASE_URL:-postgresql://eco:eco@localhost:5432/eco_formation_setup} SESSION_SECRET=${SESSION_SECRET:-dev-session-secret-at-least-32-characters} AUTHENTIK_ENABLED=${AUTHENTIK_ENABLED:-true} AUTHENTIK_ISSUER=${AUTHENTIK_ISSUER:-http://localhost:3456} AUTHENTIK_CLIENT_ID=${AUTHENTIK_CLIENT_ID:-ci-client-id} AUTHENTIK_CLIENT_SECRET=${AUTHENTIK_CLIENT_SECRET:-ci-client-secret} APP_URL=${APP_URL:-http://localhost:3100} playwright test -c playwright.setup.config.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",

@@ -50,6 +50,10 @@ jobs:
       SESSION_SECRET: ci-session-secret-at-least-32-characters-long
       ADMIN_EMAIL: admin@exemple.fr
       ADMIN_PASSWORD: ChangeMe123!
+      AUTHENTIK_ENABLED: 'true'
+      AUTHENTIK_ISSUER: http://localhost:3456
+      AUTHENTIK_CLIENT_ID: ci-client-id
+      AUTHENTIK_CLIENT_SECRET: ci-client-secret
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +67,10 @@ jobs:
       - run: npm run db:seed
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
+      - name: Run /setup wizard e2e (fresh database)
+        env:
+          DATABASE_URL: postgresql://eco:eco@localhost:5432/eco_formation_setup
+        run: npm run test:e2e:setup
       - name: Run e2e suite
         run: npx playwright test
       - name: Upload Playwright report on failure
