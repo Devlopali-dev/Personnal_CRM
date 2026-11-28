@@ -1,3 +1,10 @@
+# [0.7.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.6.0...v0.7.0) (2026-11-28)
+
+
+### Features
+
+* **auth:** wizard de configuration du compte admin à la première connexion ([39a79fe](https://github.com/Devlopali-dev/Personnal_CRM/commit/39a79fe5ad1cd733dd5c5f6d11bb4763fae2e612))
+
 # [0.6.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.5.0...v0.6.0) (2026-11-27)
 
 
