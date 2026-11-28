@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // setup.spec.ts tourne exclusivement dans playwright.setup.config.ts contre
+  // une base vierge ; son beforeAll vide les tables User/AuthIdentity, ce qui
+  // détruirait le compte admin seedé de la suite principale.
+  testIgnore: [/setup\.spec\.ts/],
   fullyParallel: true,
   workers: process.env.CI ? 4 : 6,
   forbidOnly: !!process.env.CI,
@@ -27,6 +31,10 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DOCUMENSO_WEBHOOK_SECRET: process.env.DOCUMENSO_WEBHOOK_SECRET ?? 'e2e-documenso-secret',
+      // Évite que l'overlay d'erreur de dev (prerendering "uncached data",
+      // déclenché par connection()/fetch hors Suspense sous charge) monte un
+      // portail qui intercepte les clics Playwright (flake auth.spec logout).
+      NEXT_PRIVATE_DISABLE_DEV_OVERLAY_UX: '1',
     },
   },
 });
