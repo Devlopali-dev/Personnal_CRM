@@ -4,6 +4,7 @@ import { adminAccountExists } from '@/lib/auth';
 import ResetPasswordForm from './reset-password-form';
 
 export const metadata: Metadata = { title: 'Nouveau mot de passe — ERP Formation' };
+export const instant = false;
 
 export default async function ResetPasswordPage({
   searchParams,

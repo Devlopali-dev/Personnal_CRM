@@ -4,6 +4,7 @@ import { adminAccountExists } from '@/lib/auth';
 import ForgotPasswordForm from './forgot-password-form';
 
 export const metadata: Metadata = { title: 'Mot de passe oublié — ERP Formation' };
+export const instant = false;
 
 export default async function ForgotPasswordPage() {
   const hasAdmin = await adminAccountExists();

@@ -4,6 +4,7 @@ import { adminAccountExists } from '@/lib/auth';
 import SetupForm from './setup-form';
 
 export const metadata: Metadata = { title: 'Première connexion — ERP Formation' };
+export const instant = false;
 
 export default async function SetupPage() {
   const hasAdmin = await adminAccountExists();

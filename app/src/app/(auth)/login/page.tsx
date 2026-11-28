@@ -5,6 +5,7 @@ import { adminAccountExists } from '@/lib/auth';
 import LoginForm from './login-form';
 
 export const metadata: Metadata = { title: 'Connexion — ERP Formation' };
+export const instant = false;
 
 export default async function LoginPage() {
   const hasAdmin = await adminAccountExists();
