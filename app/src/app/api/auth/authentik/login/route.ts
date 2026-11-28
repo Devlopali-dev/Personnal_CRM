@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { authentikConfig, oidcEndpoint } from '@/lib/authentik';
+import { adminAccountExists } from '@/lib/auth';
 
 function base64UrlEncode(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64url');
@@ -13,6 +14,10 @@ function randomState(): string {
 export async function GET() {
   if (!authentikConfig.enabled) {
     redirect('/login?error=authentik_disabled');
+  }
+
+  if (!(await adminAccountExists())) {
+    redirect('/setup');
   }
 
   const verifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));

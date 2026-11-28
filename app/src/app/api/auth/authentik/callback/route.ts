@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { authentikConfig, oidcEndpoint } from '@/lib/authentik';
+import { adminAccountExists } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { getIronSession, type SessionOptions } from 'iron-session';
 import type { SessionData } from '@/lib/session';
@@ -24,6 +25,10 @@ function loginRedirect(message: string): NextResponse {
 export async function GET(request: Request) {
   if (!authentikConfig.enabled) {
     return loginRedirect('authentik_disabled');
+  }
+
+  if (!(await adminAccountExists())) {
+    return NextResponse.redirect(new URL('/setup', config.appUrl));
   }
 
   const url = new URL(request.url);

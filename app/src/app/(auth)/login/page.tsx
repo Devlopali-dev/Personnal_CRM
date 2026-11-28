@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { adminAccountExists } from '@/lib/auth';
 import LoginForm from './login-form';
 
 export const metadata: Metadata = { title: 'Connexion — ERP Formation' };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const hasAdmin = await adminAccountExists();
+  if (!hasAdmin) redirect('/setup');
+
   return (
     <div className="flex min-h-screen flex-col justify-center bg-gray-50 py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">

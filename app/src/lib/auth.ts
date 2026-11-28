@@ -51,6 +51,12 @@ export async function createLocalUser(email: string, name: string, password: str
   return user;
 }
 
+// Vrai tant qu'aucun compte administrateur actif n'existe (première connexion).
+export async function adminAccountExists(): Promise<boolean> {
+  const count = await prisma.user.count({ where: { role: 'ADMIN', isActive: true } });
+  return count > 0;
+}
+
 // Retourne l'utilisateur courant à partir de la session, ou null.
 export async function getCurrentUser() {
   const session = await getSession();
