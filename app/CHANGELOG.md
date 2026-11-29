@@ -1,3 +1,10 @@
+## [0.8.3](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.2...v0.8.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **security:** force effect 3.22.1 via override npm (CVE-2026-121707, ReDoS Schema.TemplateLiteral) ([c25f35f](https://github.com/Devlopali-dev/Personnal_CRM/commit/c25f35ff3d4e10f5e74b32d5d77a22315c2cbc63))
+
 ## [0.8.2](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.1...v0.8.2) (2026-11-28)
 
 
