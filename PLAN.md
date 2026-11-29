@@ -75,7 +75,7 @@ Les services suivants sont déjà disponibles :
 |---|---|
 | PostgreSQL | Base de données |
 | Authentik | Authentification centralisée |
-| n8n | Automatisation des workflows |
+| Worker interne | Automatisations (file `Task`, relances, rappels) |
 | Resend | Envoi des emails |
 | Documenso | Signature électronique |
 | ThriveCart | Vente et hébergement des formations vidéo |
@@ -95,7 +95,7 @@ L'application doit communiquer avec ces services lorsque cela apporte une réell
 | Authentification SSO | Authentik / OpenID Connect |
 | Authentification locale | Email + mot de passe |
 | Emails | Resend |
-| Automatisation | n8n |
+| Automatisation | Worker interne (table `Task`) |
 | Signature électronique | Documenso |
 | Vente et vidéos | ThriveCart |
 | Messagerie | Mattermost |
@@ -845,28 +845,24 @@ Prévoir les webhooks Resend lorsque disponibles pour actualiser les statuts de 
 
 ---
 
-# 15. INTÉGRATION N8N
+# 15. AUTOMATISATIONS (worker interne)
 
-L'application doit pouvoir déclencher des automatisations dans n8n.
+Les automatisations sont gérées **en interne** par un worker (file `Task` en
+base + planificateur). **n8n est écarté** : le worker couvre les usages prévus
+sans dépendance externe.
 
-Prévoir des webhooks sortants et entrants sécurisés.
+## 15.1 Événements déclenchés
 
-## 15.1 Événements sortants
-
-- Nouvel étudiant.
-- Nouvelle inscription.
-- Modification d'inscription.
-- Nouvelle session.
-- Formation terminée.
-- Questionnaire envoyé.
-- Questionnaire complété.
-- Paiement reçu.
-- Document signé.
-- Dossier OPCO accepté.
+- Relance questionnaire envoyé.
+- Relance questionnaire complété (remerciement / relance).
+- Paiement reçu / relance de paiement.
+- Session à venir (rappel).
+- Session terminée (envoi questionnaire).
+- Notification interne.
 
 ## 15.2 Automatisations possibles
 
-- Envoi d'emails.
+- Envoi d'emails (Resend).
 - Relances.
 - Notifications.
 - Génération documentaire.
@@ -877,16 +873,12 @@ Prévoir des webhooks sortants et entrants sécurisés.
 
 Prévoir :
 
-- Configuration des webhooks.
-- URL.
-- Authentification.
-- Signature des événements.
-- Journal des appels.
-- Gestion des erreurs.
-- Tentatives automatiques.
-- Possibilité de rejouer un événement.
-
-Les fonctions essentielles doivent continuer à fonctionner lorsque n8n est indisponible.
+- File `Task` en base (type, payload, statut, tentatives, prochaine exécution).
+- Planificateur périodique.
+- Retries avec backoff, rejeu manuel.
+- Journalisation.
+- Aucune dépendance externe ; les tâches restent en attente si le worker est
+  indisponible et sont rejouées à la reprise.
 
 ---
 
@@ -1211,7 +1203,7 @@ Développer :
 - ThriveCart.
 - Synchronisation.
 - Webhooks.
-- n8n.
+- Automatisations (worker interne).
 - Gestion des événements.
 - Journal de synchronisation.
 - Notifications.
@@ -1321,7 +1313,7 @@ Les services existants doivent continuer à remplir leur rôle spécialisé :
 
 - ThriveCart pour la vente et les vidéos.
 - Mattermost pour les échanges.
-- n8n pour les automatisations.
+- Worker interne pour les automatisations.
 - Resend pour les emails.
 - Documenso pour les signatures.
 - Authentik pour l'authentification centralisée.

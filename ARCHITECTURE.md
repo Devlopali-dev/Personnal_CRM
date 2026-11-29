@@ -11,8 +11,8 @@ Application Web privée, auto-hébergée sur le VPS, monolithique modulaire, en
 Next.js + TypeScript + PostgreSQL + Prisma. Elle centralise la gestion des
 étudiants, formations, sessions, inscriptions, financements, facturation,
 questionnaires, documents et communications, tout en s'appuyant sur les
-services spécialisés existants (ThriveCart, Mattermost, n8n, Resend,
-Documenso, Authentik).
+services spécialisés existants (ThriveCart, Mattermost, Resend, Documenso,
+Authentik).
 
 **Principe directeur :** simplicité, fiabilité, centralisation, gain de temps
 quotidien. Les fonctions essentielles doivent toujours fonctionner, même
@@ -32,7 +32,7 @@ lorsqu'un service externe est indisponible.
 | Auth locale | Email + mot de passe | Méthode indépendante |
 | Hachage mots de passe | Argon2id | Stockage sécurisé |
 | Emails | Resend | Transactionnels + relances |
-| Automatisation | n8n | Workflows externes |
+| Automatisation | Worker interne (table `Task`) | Relances, rappels, déclenchements planifiés |
 | Signature | Documenso | Signature électronique (self-hosted) |
 | Vente / vidéos | ThriveCart | Commercialisation + hébergement |
 | Messagerie | Mattermost | Communication étudiants |
@@ -77,8 +77,8 @@ organisé en **modules métier indépendants**. Chaque module possède :
 ┌───────▼──────────┐                    ┌───────────▼───────────┐
 │  COUCHE DONNÉES   │                    │     CONNECTEURS       │
 │  Prisma / Postgres│                    │  (adaptateurs externes)│
-└───────────────────┘                    │  ThriveCart · Resend  │
-                                         │  Documenso · n8n      │
+└───────────────────┘                                                             │  ThriveCart · Resend  │
+                                         │  Documenso            │
                                          │  Authentik · MM       │
                                          └───────────────────────┘
 ```
@@ -124,7 +124,7 @@ dashboard/
 │  │  ├─ automation/ # événements, webhooks
 │  │  └─ quality/    # amélioration continue, réclamations
 │  ├─ connectors/              # Adaptateurs externes
-│  │  ├─ thrivecart/  resend/  documenso/  n8n/  authentik/  mattermost/
+│  │  ├─ thrivecart/  resend/  documenso/  authentik/  mattermost/
 │  ├─ lib/                     # Prisma client, utils, config
 │  ├─ server/                  # auth, rbac, audit, files, tasks
 │  └─ shared/                  # types, schémas zod, constantes
@@ -196,7 +196,7 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
 | **Documents** | Modèles à variables, génération PDF, archivage, versions, Documenso pour signature. |
 | **Communications** | Références Mattermost (lien uniquement, pas de duplication), associations manuelles. |
 | **Emails** | Modèles personnalisables, envoi Resend, historique + statuts (webhooks). |
-| **Automatisations** | Événements sortants vers n8n, webhooks entrants, journal, rejeu. |
+| **Automatisations** | Worker interne : file `Task`, relances (questionnaires, paiements), rappels de sessions, retries, rejeu. |
 | **Amélioration continue** | Difficultés, réclamations, actions correctives, échéances, preuves (Qualiopi). |
 
 ---
@@ -266,12 +266,15 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
   identifier signataires) seront détaillés dans DATABASE.md/implémentation ;
   la capacité d'envoyer/suivre/récupérer des documents signés est **confirmée**.
 
-### 6.4 n8n
+### 6.4 Automatisations — worker interne (n8n écarté)
 
-- **API REST publique** disponible (self-hosted, toutes éditions) : gérer les
-  workflows programmatiquement, idempotency sur les POST.
-- **Webhooks entrant/sortant** : déclencher un workflow, exposer des endpoints.
-- Authentification par clé API.
+- **Décision actée** : n8n n'est **pas utilisé**. Les automatisations prévues
+  (relances questionnaires, relances paiement, rappels de sessions, emails,
+  notifications, envoi de documents) sont couvertes par le **worker interne**
+  (file `Task` en base + planificateur), déjà implémenté.
+- Cela évite une dépendance externe supplémentaire et le coût d'un service
+  auto-hébergé ; les retries, le rejeu manuel et la journalisation restent
+  assurés par le mécanisme `Task` natif.
 
 ### 6.5 Authentik
 
@@ -306,7 +309,7 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
 
 - **Un seul conteneur applicatif** Next.js (standalone build) + **PostgreSQL** +
   **volume persistant** pour les documents.
-- Les autres services (Authentik, n8n, Documenso, Mattermost) restent gérés
+- Les autres services (Authentik, Documenso, Mattermost) restent gérés
   par leurs propres déploiements existants — **aucune modification de ces
   services sans validation préalable** (règle de travail n°2).
 - Config par **variables d'environnement** ; secrets via fichiers `.env`
@@ -332,8 +335,8 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
 - **Qualiopi** : traçabilité des preuves, vue par formation/session,
   amélioration continue.
 - **Ne pas** réimplémenter inutilement : ThriveCart (vente/vidéos),
-  Mattermost (échanges), n8n (automatisations), Resend (emails),
-  Documenso (signatures), Authentik (SSO).
+  Mattermost (échanges), Resend (emails), Documenso (signatures),
+  Authentik (SSO). Les automatisations sont internes (worker + table `Task`).
 
 ---
 

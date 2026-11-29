@@ -859,7 +859,7 @@ enum EmailStatus {
 
 model ExternalIntegration {
   id           String   @id @default(uuid())
-  provider     String   // thrivecart | resend | documenso | n8n | authentik | mattermost
+  provider     String   // thrivecart | resend | documenso | authentik | mattermost
   name         String
   isEnabled    Boolean  @default(true)
   config       Json?    // URL, clés chiffrées (références à des secrets externes)
@@ -896,7 +896,7 @@ enum EventStatus {
   SKIPPED
 }
 
-// Webhooks sortants vers n8n / autres
+// Webhooks sortants (éventuels) / journal des livraisons
 model WebhookDelivery {
   id          String   @id @default(uuid())
   eventType   String   // nouvel étudiant, inscription, paiement reçu...

@@ -12,7 +12,7 @@
 | Surface | Moyen | Usage |
 |---|---|---|
 | **API interne (métier)** | **Server Actions** (mutations) + **Route Handlers** (lectures/actions) Next.js | Consommée par l'UI de l'ERP |
-| **Webhooks entrants** | Route Handlers publics dédiés `/api/webhooks/*` | Consommée par ThriveCart, Resend, Documenso, n8n |
+| **Webhooks entrants** | Route Handlers publics dédiés `/api/webhooks/*` | Consommée par ThriveCart, Resend, Documenso |
 
 > Règle n°4 : aucun code n'est écrit avant validation — ce document **spécifie**
 > les contrats, il ne les implémente pas.
@@ -403,23 +403,21 @@ statut `EmailLog` (idempotence via `externalId`).
 | `POST /api/webhooks/thrivecart` | ThriveCart | HMAC / jeton partagé | `order_created`, `order_refund_*`… |
 | `POST /api/webhooks/resend` | Resend | signature Resend | `email.sent/delivered/bounced/...` |
 | `POST /api/webhooks/documenso` | Documenso | clé / signature | `document.signed`, `document.completed`… |
-| `POST /api/webhooks/n8n` | n8n | clé partagée | événements métier entrants |
 
 Chaque webhook :
 1. **Vérifie la signature** (échoue → `401`).
 2. **Idempotence** : insère/ignore selon `ExternalEvent.externalEventId` unique.
 3. **Enfile** le traitement via `Task` avec retry + rejeu manuel.
 
-### 12.2 Webhooks sortants (vers n8n)
+### 12.2 Automatisations internes (worker)
 
-Événements déclenchés (via table `WebhookDelivery`, avec retry) :
-- `student.created`, `enrollment.created`, `enrollment.status_changed`
-- `session.created`, `session.completed`
-- `questionnaire.sent`, `questionnaire.completed`
-- `payment.received`, `document.signed`, `funding.accepted`
+Les automatisations sont gérées par le **worker interne** (table `Task`),
+sans n8n : relances questionnaires, relances paiement, rappels de sessions,
+emails transactionnels, notifications. Retries avec backoff, rejeu manuel.
 
-**Les fonctions essentielles restent fonctionnelles si n8n est indisponible**
-(le webhook sortant échoue mais l'action métier est déjà persistée).
+En cas de besoin d'un webhook sortant (événement métier vers un service
+externe), la table `WebhookDelivery` permet de journaliser et retenter la
+livraison — l'action métier est toujours persistée avant l'envoi.
 
 ### 12.3 Intégrations
 
@@ -473,4 +471,4 @@ Chaque webhook :
 - **Phase 3** : §6 Financements, §7 Facturation.
 - **Phase 4** : §9 Documents, §10 Communications, §11 Emails.
 - **Phase 5** : §8 Questionnaires, §13 Amélioration continue.
-- **Phase 6** : §12 Intégrations (ThriveCart, n8n).
+- **Phase 6** : §12 Intégrations (ThriveCart, worker).

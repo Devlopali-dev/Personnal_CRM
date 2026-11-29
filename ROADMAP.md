@@ -33,7 +33,7 @@ Phase 4  Documents & communication (modèles, PDF, Documenso, Resend, Mattermost
    │   ← VALIDATION
 Phase 5  Questionnaires & qualité (créateur, envoi, analyse, Qualiopi)
    │   ← VALIDATION
-Phase 6  Intégrations & automatisations (ThriveCart, n8n, webhooks)
+Phase 6  Intégrations & automatisations (ThriveCart, worker, webhooks)
    │   ← VALIDATION
 Phase 7  Stabilisation (tests, sécurité, sauvegardes, production)
 ```
@@ -241,7 +241,7 @@ Answer, ImprovementAction.
 
 ## 9. PHASE 6 — INTÉGRATIONS & AUTOMATISATIONS
 
-**Objectif :** synchronisation ThriveCart et déclenchement d'automatisations n8n.
+**Objectif :** synchronisation ThriveCart et automatisations internes (worker).
 
 ### Tâches
 - **ThriveCart** (capacités vérifiées + points verrouillés en Phase 0) :
@@ -256,25 +256,25 @@ Answer, ImprovementAction.
   - ✅ Décision actée (Phase 0) : les données **cours** (progression) ne sont
     **pas exposées** par l'API — suivi de progression **local dans l'ERP**,
     gestion vidéo/accès côté ThriveCart.
-- **n8n** : webhooks sortants (nouvel étudiant, nouvelle inscription,
-  modification, nouvelle session, formation terminée, questionnaire envoyé/
-  complété, paiement reçu, document signé, dossier OPCO accepté) + webhooks
-  entrants sécurisés ; signature des événements, journal, retries, rejeu.
-  **Les fonctions essentielles restent fonctionnelles si n8n est indisponible.**
+- **Automatisations (worker interne)** : file `Task` + planificateur — relances
+  questionnaires, relances paiement, rappels de sessions, emails transactionnels,
+  notifications. Retries, backoff, rejeu manuel, journalisation.
+  ✅ Décision actée : **n8n écarté** — le worker interne couvre ces usages.
 - **Notifications** internes (table `Notification`).
 
 ### Critères de validation
 - Une commande ThriveCart se crée/maj est remontée dans l'ERP et rapprochée
   automatiquement ou manuellement.
 - Un refund est répercuté sans doublon (idempotence vérifiée).
-- Un événement métier déclenche un workflow n8n ; si n8n tombe, l'ERP continue.
+- Un événement métier déclenche une tâche du worker ; si le worker est
+  indisponible, les tâches restent en attente et sont rejouées à la reprise.
 - Possibilité de rejouer un événement en échec.
 - Tests d'intégration sur les connecteurs (avec mock quand l'API n'est pas
   joignable).
 
 ### Dépendances
-Phases 2-3 (Order/Enrollment), Phase 4 (webhooks), Phase 5. Connecteurs
-ThriveCart + n8n. **Nécessite les points ThriveCart verrouillés en Phase 0.**
+Phases 2-3 (Order/Enrollment), Phase 4 (webhooks), Phase 5. Connecteur
+ThriveCart. **Nécessite les points ThriveCart verrouillés en Phase 0.**
 
 ---
 
@@ -332,7 +332,7 @@ métier), puis l'**API** (routes + validation), puis l'**UI**, et enfin les
 |---|---|---|
 | ThriveCart n'expose pas les données cours | Fonctionnalité vidéo/progression limitée | ✅ **VÉRIFIÉ en Phase 0** : non exposé. Décision : suivi de progression **local dans l'ERP** (module Questionnaires/Amélioration continue), gestion vidéo côté ThriveCart |
 | API ThriveCart réservée à certains plans | Sync impossible selon plan | ✅ **VÉRIFIÉ en Phase 0** : disponible sur tous les plans (Standard/Pro+/Lifetime) |
-| Service externe indisponible (n8n, Documenso, Resend, ThriveCart) | Blocage des flux | Isolation connecteurs, file d'attente `Task`, retries, dégradation gracieuse, rejeu manuel |
+| Service externe indisponible (Documenso, Resend, ThriveCart) | Blocage des flux | Isolation connecteurs, file d'attente `Task`, retries, dégradation gracieuse, rejeu manuel |
 | Évolution RGPD / Qualiopi | Non-conformité | Archivage logique, journalisation, minimisation, durées de conservation configurables |
 | Perte de données | Catastrophique | Sauvegardes PostgreSQL + fichiers, restauration testée en Phase 7 |
 
