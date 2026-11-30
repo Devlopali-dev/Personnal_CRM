@@ -9,6 +9,7 @@ documents, communications et trace Qualiopi.
 - **RBAC** : permissions par rôle pilotées par la base (`RolePermission`), seed synchronisé depuis `src/lib/rbac-catalog.ts`
 - **Tests** : Vitest (unitaires) + Playwright (e2e bout en bout)
 - **Docs techniques** (à la racine du dépôt) : `ARCHITECTURE.md`, `API.md`, `DATABASE.md`, `PLAN.md`, `ROADMAP.md`, `MAQUETTES.md`
+- **Doc utilisateur** : `GUIDE_UTILISATEUR.md` (à la racine du dépôt)
 
 ## Démarrage rapide
 
