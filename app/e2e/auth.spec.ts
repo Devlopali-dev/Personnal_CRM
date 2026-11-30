@@ -35,7 +35,7 @@ test('sidebar shows the sections and navigates', async ({ page }) => {
 
   const sections = [
     '📊 Tableau de bord', '👥 Étudiants', '📚 Formations', '🗓️ Sessions', '✍️ Inscriptions',
-    '🏦 Financements', '🧾 Facturation', '📝 Questionnaires', '📄 Documents',
+    '🏦 Financements', '🧾 Commandes', '📝 Questionnaires', '📄 Documents',
     '💬 Communications', '⚙️ Automatisations', '🛡️ Qualité', '🔧 Administration',
   ];
   for (const label of sections) {

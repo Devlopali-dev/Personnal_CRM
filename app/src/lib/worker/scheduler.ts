@@ -7,7 +7,6 @@ export interface SchedulerDeps {
   batchSize?: number;
   relanceAfterDays?: number;
   maxReminderCount?: number;
-  paymentReminderAfterDays?: number;
   upcomingWindowDays?: number;
   finishedWindowDays?: number;
 }
@@ -96,33 +95,6 @@ export async function scheduleQuestionnaireRelances(deps: SchedulerDeps): Promis
   return count;
 }
 
-export async function schedulePaymentReminders(deps: SchedulerDeps): Promise<number> {
-  const {
-    prisma,
-    now = () => new Date(),
-    batchSize = WORKER_DEFAULTS.batchSize,
-    paymentReminderAfterDays = WORKER_DEFAULTS.paymentReminderAfterDays,
-  } = deps;
-
-  const cutoff = new Date(now().getTime() - paymentReminderAfterDays * DAY_MS);
-  const invoices = await prisma.invoice.findMany<{ id: string }>({
-    where: {
-      status: 'UNPAID',
-      dueDate: { lte: cutoff },
-    },
-    orderBy: { dueDate: 'asc' },
-    take: batchSize,
-  });
-
-  let count = 0;
-  for (const invoice of invoices) {
-    if (await enqueueOnce(prisma, 'payment.reminder', 'invoiceId', invoice.id)) {
-      count += 1;
-    }
-  }
-  return count;
-}
-
 export async function scheduleSessionUpcoming(deps: SchedulerDeps): Promise<number> {
   const {
     prisma,
@@ -177,11 +149,10 @@ export async function scheduleSessionFinished(deps: SchedulerDeps): Promise<numb
 }
 
 export async function runSchedulers(deps: SchedulerDeps): Promise<number> {
-  const [relances, payments, upcoming, finished] = await Promise.all([
+  const [relances, upcoming, finished] = await Promise.all([
     scheduleQuestionnaireRelances(deps),
-    schedulePaymentReminders(deps),
     scheduleSessionUpcoming(deps),
     scheduleSessionFinished(deps),
   ]);
-  return relances + payments + upcoming + finished;
+  return relances + upcoming + finished;
 }

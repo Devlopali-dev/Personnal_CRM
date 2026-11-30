@@ -179,10 +179,10 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     ],
   },
   {
-    label: 'Financements & facturation',
+    label: 'Financements & commandes',
     permissions: [
-      { permission: 'billing.read', label: 'Consulter financements & factures' },
-      { permission: 'billing.write', label: 'Créer / modifier financements & factures' },
+      { permission: 'billing.read', label: 'Consulter financements & commandes' },
+      { permission: 'billing.write', label: 'Créer / modifier financements & commandes' },
     ],
   },
   {

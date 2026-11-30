@@ -25,6 +25,7 @@ export default async function EditEnrollmentPage({
         adminStatus: true,
         pedagogicalStatus: true,
         financialStatus: true,
+        totalCents: true,
         student: { select: { lastName: true, firstName: true } },
         training: { select: { name: true, reference: true } },
       },

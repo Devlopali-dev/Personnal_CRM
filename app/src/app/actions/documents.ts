@@ -1,11 +1,15 @@
 'use server';
 
+import { createHash } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
+import { config } from '@/lib/config';
 import { isDocumensoConfigured, renderPdf, sendForSignature } from '@/lib/documenso-core';
 
 const DocumentTypeEnum = z.enum([
@@ -302,4 +306,78 @@ export async function requestSignature(
 
   revalidatePath(`/documents/${document.id}`);
   redirect(`/documents/${document.id}`);
+}
+
+const MAX_INVOICE_SIZE_BYTES = 25 * 1024 * 1024;
+
+export type ImportInvoiceFormState = {
+  errors?: Record<string, string[] | undefined>;
+  formError?: string;
+};
+
+export async function importInvoiceDocument(
+  _prev: ImportInvoiceFormState | undefined,
+  formData: FormData,
+): Promise<ImportInvoiceFormState> {
+  await requirePermission('document.write');
+
+  const orderId = formData.get('orderId');
+  if (typeof orderId !== 'string' || !orderId) {
+    return { formError: 'Commande manquante.' };
+  }
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    return { formError: 'Commande introuvable.' };
+  }
+
+  const file = formData.get('file');
+  if (!(file instanceof File)) {
+    return { errors: { file: ['Fichier requis'] } };
+  }
+  if (file.size === 0) {
+    return { errors: { file: ['Fichier vide'] } };
+  }
+  if (file.size > MAX_INVOICE_SIZE_BYTES) {
+    return { errors: { file: ['Fichier trop volumineux (25 Mo max)'] } };
+  }
+
+  const mimeType = file.type || 'application/pdf';
+  const isPdf = mimeType === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  if (!isPdf) {
+    return { errors: { file: ['Seuls les fichiers PDF sont acceptés'] } };
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const fileHash = createHash('sha256').update(bytes).digest('hex');
+  const extension = file.name.includes('.') ? file.name.split('.').pop() : 'pdf';
+  const storedName = `invoice-${order.externalId}-${Date.now().toString(36)}.${extension}`;
+  const directory = config.storageDir;
+  await mkdir(directory, { recursive: true });
+  const filePath = join(directory, storedName);
+  await writeFile(filePath, bytes);
+
+  const document = await prisma.document.create({
+    data: {
+      orderId: order.id,
+      studentId: order.studentId ?? null,
+      fileName: file.name,
+      filePath,
+      mimeType,
+      fileHash,
+      status: 'GENERATED',
+    },
+  });
+
+  await logAudit({
+    action: 'import',
+    entityType: 'Document',
+    entityId: document.id,
+    studentId: order.studentId ?? undefined,
+    newValues: { orderId: order.id, fileName: document.fileName },
+  });
+
+  revalidatePath(`/billing/orders/${order.id}`);
+  revalidatePath('/documents');
+  redirect(`/billing/orders/${order.id}`);
 }

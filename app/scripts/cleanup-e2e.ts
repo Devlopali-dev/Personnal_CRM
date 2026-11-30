@@ -41,7 +41,6 @@ async function collect() {
     comms: new Set<string>(),
     integrations: new Set<string>(),
     improvements: new Set<string>(),
-    invoices: new Set<string>(),
     documents: new Set<string>(),
   };
 
@@ -133,12 +132,6 @@ async function collect() {
   });
   improvements.forEach((i) => ids.improvements.add(i.id));
 
-  const invoices = await prisma.invoice.findMany({
-    where: { number: { startsWith: 'INV-' } },
-    select: { id: true },
-  });
-  invoices.forEach((i) => ids.invoices.add(i.id));
-
   const documents = await prisma.document.findMany({
     where: { fileName: { startsWith: 'Convention-' } },
     select: { id: true },
@@ -152,7 +145,7 @@ async function main() {
   const ids = await collect();
   const {
     users, students, companies, funders, trainings, sessions, questionnaires,
-    templates, emailTemplates, comms, integrations, improvements, invoices, documents: docIds,
+    templates, emailTemplates, comms, integrations, improvements, documents: docIds,
   } = ids;
   const userArr = [...users];
   const studentArr = [...students];
@@ -166,7 +159,6 @@ async function main() {
   const commArr = [...comms];
   const integrationArr = [...integrations];
   const improvementArr = [...improvements];
-  const invoiceArr = [...invoices];
 
   console.log(
     `Cibles : ${userArr.length} users, ${studentArr.length} students, ${companyArr.length} companies, ` +
@@ -174,7 +166,7 @@ async function main() {
     `${trainingArr.length} trainings, ` +
     `${sessionArr.length} sessions, ${questionnaireArr.length} questionnaires, ${templateArr.length} templates, ` +
     `${emailTemplateArr.length} email templates, ${commArr.length} comms, ${integrationArr.length} integrations, ` +
-    `${improvementArr.length} améliorations, ${invoiceArr.length} invoices`,
+    `${improvementArr.length} améliorations`,
   );
 
   if (studentArr.length === 0 && trainingArr.length === 0 && userArr.length === 0 && docIds.size === 0) {
@@ -215,7 +207,6 @@ async function main() {
     where: {
       OR: [
         { studentId: { in: studentArr } },
-        { invoiceId: { in: invoiceArr } },
       ],
     },
     select: { id: true },
@@ -229,7 +220,6 @@ async function main() {
         { enrollmentId: { in: enrollmentArr } },
         { trainingId: { in: trainingArr } },
         { sessionId: { in: sessionArr } },
-        { invoiceId: { in: invoiceArr } },
         { templateId: { in: templateArr } },
         { fundingApplicationId: { in: fundingArr } },
       ],
@@ -252,7 +242,7 @@ async function main() {
   const allEntityIds = [
     ...userArr, ...studentArr, ...companyArr, ...funderArr, ...trainingArr, ...sessionArr, ...questionnaireArr,
     ...versionArr, ...templateArr, ...emailTemplateArr, ...commArr, ...integrationArr,
-    ...improvementArr, ...invoiceArr, ...enrollmentArr, ...fundingArr, ...orderArr,
+    ...improvementArr, ...enrollmentArr, ...fundingArr, ...orderArr,
     ...documentArr, ...responseArr,
   ];
 
@@ -319,13 +309,11 @@ async function main() {
     prisma.payment.deleteMany({
       where: {
         OR: [
-          { invoiceId: { in: invoiceArr } },
+          { orderId: { in: orderArr } },
           { enrollmentId: { in: enrollmentArr } },
         ],
       },
     }),
-    prisma.invoiceLine.deleteMany({ where: { invoiceId: { in: invoiceArr } } }),
-    prisma.invoice.deleteMany({ where: { id: { in: invoiceArr } } }),
     prisma.fundingApplication.deleteMany({ where: { id: { in: fundingArr } } }),
     prisma.fundingOrganization.deleteMany({ where: { id: { in: funderArr } } }),
     prisma.enrollment.deleteMany({ where: { id: { in: enrollmentArr } } }),
@@ -383,7 +371,7 @@ async function sweepOrphans() {
   const client = prisma as unknown as IdClient;
 
   const entityNames = [
-    'User', 'Student', 'Company', 'Training', 'TrainingSession', 'Enrollment', 'Invoice',
+    'User', 'Student', 'Company', 'Training', 'TrainingSession', 'Enrollment',
     'Payment', 'Order', 'Questionnaire', 'QuestionnaireVersion', 'DocumentTemplate',
     'Document', 'CommunicationReference', 'FundingApplication', 'FundingOrganization',
     'ImprovementAction',
@@ -391,9 +379,9 @@ async function sweepOrphans() {
     'WebhookDelivery',
   ] as const;
   const entityDelegates = [
-    'user', 'student', 'company', 'training', 'trainingSession', 'enrollment', 'invoice',
+    'user', 'student', 'company', 'training', 'trainingSession', 'enrollment',
     'payment', 'order', 'questionnaire', 'questionnaireVersion', 'documentTemplate',
-    'document',     'communicationReference', 'fundingApplication', 'fundingOrganization',
+    'document', 'communicationReference', 'fundingApplication', 'fundingOrganization',
     'improvementAction',
     'externalIntegration', 'notification', 'task', 'emailLog', 'emailTemplate', 'waitlistEntry',
     'webhookDelivery',

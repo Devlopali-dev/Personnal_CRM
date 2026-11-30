@@ -9,7 +9,6 @@ export const WORKER_DEFAULTS = {
   backoffMaxMs: 24 * 60 * 60_000,
   relanceAfterDays: 3,
   maxReminderCount: 3,
-  paymentReminderAfterDays: 2,
   upcomingWindowDays: 5,
   finishedWindowDays: 2,
 } as const;

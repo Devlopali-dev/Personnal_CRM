@@ -218,68 +218,52 @@ TO_CREATE → IN_PREPARATION → SENT → PENDING → ACCEPTED | REJECTED
 
 ---
 
-## 7. Module Facturation & Paiements
+## 7. Module Commandes & Paiements
 
-### 7.1 Factures
+Les commandes proviennent de **ThriveCart** (webhook + synchronisation
+manuelle REST) : l'application ne crée ni n'édite de facture. Le module permet
+de consulter les commandes, de les **rapprocher** d'un étudiant, d'importer la
+facture PDF reçue comme Document, et d'enregistrer des **paiements manuels**
+sur une inscription (Enrollment).
 
-| Action | Route / Action | Permission |
-|---|---|---|
-| Lister | `invoice.list` | `billing.read` |
-| Détail | `invoice.get` | `billing.read` |
-| Créer | `invoice.create` | `billing.write` |
-| Ajouter une ligne | `invoice.addLine` | `billing.write` |
-| Marquer payée | `invoice.markPaid` | `billing.write` |
-| Annuler | `invoice.cancel` | `billing.write` |
-
-Corps de `invoice.create` :
-
-```json
-{
-  "enrollmentId": "uuid?",
-  "studentId": "uuid?",
-  "lines": [
-    { "description": "Formation X", "quantity": 1, "unitPriceCents": 150000 }
-  ],
-  "dueDate": "2026-12-01T00:00:00.000Z"
-}
-```
-
-La numérotation est **auto-générée** côté serveur (ex: `2026-0001`), non fournie
-par le client. `totalCents` est **calculé** côté serveur à partir des lignes.
-
-### 7.2 Paiements
+### 7.1 Commandes (Orders)
 
 | Action | Route / Action | Permission |
 |---|---|---|
-| Enregistrer un paiement | `payment.create` | `billing.write` |
-| Rembourser | `payment.refund` | `billing.write` |
-| Lister | `payment.list` | `billing.read` |
+| Lister | page `/billing/orders` | `billing.read` |
+| Détail | page `/billing/orders/[id]` | `billing.read` |
+| Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
+| Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Rechercher un étudiant | `searchStudents` | `billing.read` |
 
-```json
-{
-  "invoiceId": "uuid?",
-  "enrollmentId": "uuid?",
-  "amountCents": 50000,
-  "paymentDate": "2026-11-20T00:00:00.000Z",
-  "method": "BANK_TRANSFER",
-  "reference": "VIR-123",
-  "comment": "?"
-}
-```
+La liste expose des KPIs (encaissé, remboursé, en attente, nombre de
+commandes) et un badge de rapprochement (email ThriveCart affiché pour les
+commandes non rattachées).
 
-Contrainte : un paiement est lié à une facture **ou** enregistré directement
-(OPCO). Le statut de la facture (`UNPAID → PARTIALLY_PAID → PAID`) est
-**recalculé** automatiquement selon la somme des paiements.
+### 7.2 Paiements & remboursements
 
-### 7.3 Tableau de bord financier
+Les paiements ThriveCart sont créés par le webhook / la sync (`Order.payments`),
+les remboursements par `Refund`. Un **paiement manuel** peut être enregistré sur
+une inscription :
 
 | Action | Route / Action | Permission |
 |---|---|---|
-| Résumé financier | `billing.dashboard` | `billing.read` |
+| Enregistrer un paiement manuel | `recordEnrollmentPayment` | `billing.write` |
 
-Réponse : CA facturé/encaissé, reste à encaisser, factures impayées, OPCO
-acceptés/en attente, répartition par financement et formation, évolution
-mensuelle/annuelle. Filtres : `période`, `formation`, `financement`.
+Le montant attendu est stocké sur `Enrollment.totalCents` (réglable dans le
+formulaire d'inscription). À chaque paiement manuel, le statut financier
+(`UNPAID` / `PARTIALLY_PAID` / `PAID`) est **recalculé** selon la somme des
+paiements comparée à `totalCents`.
+
+### 7.3 Import de facture comme Document
+
+| Action | Route / Action | Permission |
+|---|---|---|
+| Importer la facture (PDF) | `importInvoiceDocument` | `document.write` |
+| Télécharger | `GET /api/documents/[id]/download` | `document.read` |
+
+Le PDF est écrit dans `STORAGE_DIR` et un `Document` est créé avec `orderId` ;
+l'action renvoie vers la page de la commande.
 
 ---
 
@@ -425,9 +409,17 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 |---|---|---|
 | Lister | `externalIntegration.list` | `admin` |
 | Activer / désactiver | `externalIntegration.setEnabled` | `admin` |
-| Sync ThriveCart manuelle | `thrivecart.sync` | `admin` |
+| Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
+| Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Importer une facture (PDF) | `importInvoiceDocument` | `document.write` |
 | Rejouer événement | `externalEvent.retry` | `admin` |
 | Journal | `externalEvent.list` | `admin` |
+
+Le webhook ThriveCart accepte le format **form-encoded** (secret partagé
+`thrivecart_secret`, traité) et les **événements JSON granulaires** (journalisés
+`SKIPPED`, jamais traités). Les ordres/remboursements sont appliqués par le
+worker (`Task` `thrivecart.order.sync`), de façon idempotente via
+`ExternalEvent.externalEventId` unique.
 
 ---
 
@@ -453,7 +445,7 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 | Formations | Training, TrainingVersion, TrainingSession, SessionDate, WaitlistEntry | `training.*` |
 | Inscriptions | Enrollment | `enrollment.*` |
 | Financements | FundingOrganization, FundingApplication | `funding.*` |
-| Facturation | Invoice, InvoiceLine, Payment | `billing.*` |
+| Commandes & paiements | Order, Payment, Refund, ExternalIntegration, ExternalEvent | `billing.*`, `automation.write` |
 | Questionnaires | Questionnaire, QuestionnaireVersion, Question, TrainingSurvey, QuestionnaireResponse, QuestionnaireAnswer | `survey.*` |
 | Documents | DocumentTemplate, Document, Signature | `document.*` |
 | Communications | CommunicationReference + associations | `comm.*` |
@@ -468,7 +460,7 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 
 - **Phase 1** : §2 authentification, §13 (AuditLog, Task, Notification).
 - **Phase 2** : §3 CRM, §4 Formations, §5 Inscriptions.
-- **Phase 3** : §6 Financements, §7 Facturation.
+- **Phase 3** : §6 Financements.
 - **Phase 4** : §9 Documents, §10 Communications, §11 Emails.
 - **Phase 5** : §8 Questionnaires, §13 Amélioration continue.
-- **Phase 6** : §12 Intégrations (ThriveCart, worker).
+- **Phase 6** : §7 Commandes & paiements (ThriveCart), §12 Intégrations.

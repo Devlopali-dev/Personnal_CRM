@@ -1,5 +1,12 @@
 import type { Task } from '@prisma/client';
 import type { HandlerContext, TaskHandler } from './types';
+import {
+  applyOrder,
+  applyRefund,
+  type ThriveCartDb,
+  type ThriveCartOrderInput,
+  type ThriveCartRefundInput,
+} from '@/lib/thrivecart-core';
 
 function payloadOf(task: Task): Record<string, unknown> {
   if (task.payload && typeof task.payload === 'object' && !Array.isArray(task.payload)) {
@@ -14,10 +21,6 @@ function requireString(payload: Record<string, unknown>, key: string): string {
     throw new Error(`Payload invalide : « ${key} » manquant.`);
   }
   return value;
-}
-
-function formatEur(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 }
 
 function formatDate(d: Date | null | undefined): string {
@@ -102,53 +105,39 @@ export const questionnaireRelance: TaskHandler = async (task, ctx) => {
   if (!result.ok) throw new Error(`Échec de l\u2019envoi de la relance : ${result.error}`);
 };
 
-export const paymentReminder: TaskHandler = async (task, ctx) => {
-  const invoiceId = requireString(payloadOf(task), 'invoiceId');
+export const thrivecartOrderSync: TaskHandler = async (task, ctx) => {
+  const payload = payloadOf(task);
+  const integrationId = requireString(payload, 'integrationId');
+  const externalEventId = requireString(payload, 'externalEventId');
+  const kind = payload.kind;
 
-  const invoice = await ctx.prisma.invoice.findUnique<{
-    id: string;
-    number: string;
-    status: string;
-    totalCents: number;
-    dueDate: Date;
-    student: { id: string; firstName: string; lastName: string; email: string | null } | null;
-  }>({
-    where: { id: invoiceId },
-    include: {
-      student: { select: { id: true, firstName: true, lastName: true, email: true } },
-    },
-  });
-
-  if (!invoice) throw new Error(`Facture introuvable (${invoiceId}).`);
-  if (['PAID', 'REFUNDED', 'CANCELLED'].includes(invoice.status)) return;
-
-  const student = invoice.student;
-  if (!student?.email) return;
-
-  const text = [
-    `Bonjour ${student.firstName} ${student.lastName},`,
-    '',
-    `Nous vous rappelons que la facture ${invoice.number} d'un montant de ${formatEur(invoice.totalCents)}`,
-    `est toujours en attente de règlement (échéance : ${formatDate(invoice.dueDate)}).`,
-    '',
-    'Merci de bien vouloir procéder au paiement dans les plus brefs délais.',
-    '',
-    'L\u2019équipe formation',
-  ].join('\n');
-
-  const result = await ctx.sendEmail({
-    to: student.email,
-    subject: `Rappel de paiement — Facture ${invoice.number}`,
-    text,
-  });
-
-  await logEmail(ctx, { to: student.email, subject: `Rappel de paiement — Facture ${invoice.number}`, text, studentId: student.id }, result);
-
-  if (invoice.dueDate.getTime() < Date.now() && invoice.status === 'UNPAID') {
-    await ctx.prisma.invoice.update({ where: { id: invoiceId }, data: { status: 'LATE' } });
+  if (kind !== 'order' && kind !== 'refund') {
+    throw new Error('Payload invalide : type d\u2019événement ThriveCart inconnu.');
   }
 
-  if (!result.ok) throw new Error(`Échec de l\u2019envoi du rappel : ${result.error}`);
+  const db = ctx.prisma as unknown as ThriveCartDb;
+
+  try {
+    if (kind === 'order') {
+      await applyOrder(db, payload.order as ThriveCartOrderInput);
+    } else {
+      await applyRefund(db, payload.refund as ThriveCartRefundInput);
+    }
+  } catch (err) {
+    await ctx.prisma.externalEvent.updateMany({
+      where: { integrationId, externalEventId },
+      data: {
+        status: 'FAILED',
+        error: err instanceof Error ? err.message : String(err),
+      },
+    });
+    throw err;
+  }
+
+  await ctx.prisma.externalEvent.updateMany({
+    where: { integrationId, externalEventId },
+    data: { status: 'PROCESSED', error: null, processedAt: new Date() },
+  });
 };
 
 export const sessionUpcoming: TaskHandler = async (task, ctx) => {
@@ -304,7 +293,7 @@ export const sessionFinished: TaskHandler = async (task, ctx) => {
 
 export const handlers: Record<string, TaskHandler> = {
   'questionnaire.relance': questionnaireRelance,
-  'payment.reminder': paymentReminder,
+  'thrivecart.order.sync': thrivecartOrderSync,
   'session.upcoming': sessionUpcoming,
   'session.finished': sessionFinished,
 };

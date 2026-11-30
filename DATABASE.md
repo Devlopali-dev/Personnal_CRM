@@ -38,9 +38,8 @@ Student ─< Enrollment >── Training ─< TrainingVersion ─< TrainingSessi
   │            │            │              │
   │            ├─< FundingApplication >── FundingOrganization
   │            │
-  │            ├─< Invoice ─< InvoiceLine
-  │            │      └─< Payment
-  │            └─< Order (ThriveCart) ─< Refund
+  │            ├─< Payment (manuel sur Enrollment, totalCents)
+  │            └─< Order (ThriveCart) ─< Payment / Refund
   │
   ├─< QuestionnaireResponse ─< QuestionnaireAnswer ─< Question ─< QuestionnaireVersion ─< Questionnaire
   ├─< Document ─< DocumentTemplate
@@ -291,6 +290,7 @@ model Enrollment {
   adminStatus   EnrollmentAdminStatus @default(RECEIVED)
   pedagogicalStatus EnrollmentPedStatus @default(NOT_STARTED)
   financialStatus EnrollmentFinStatus @default(UNPAID)
+  totalCents    Int?   // montant attendu (€*100), pour statut financier auto
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -300,7 +300,7 @@ model Enrollment {
   session       TrainingSession? @relation(fields: [sessionId], references: [id])
 
   fundingApplications FundingApplication[]
-  invoices            Invoice[]
+  payments            Payment[]
   documents           Document[]
   emailLogs           EmailLog[]
   communicationLinks  CommunicationEnrollment[]
@@ -399,56 +399,14 @@ enum FundingStatus {
 }
 
 // ============================================================
-// FACTURATION ET PAIEMENTS
+// PAIEMENTS
 // ============================================================
 
-model Invoice {
-  id            String   @id @default(uuid())
-  number        String   @unique
-  enrollmentId  String?
-  studentId     String?
-  issueDate     DateTime
-  dueDate       DateTime
-  status        InvoiceStatus @default(UNPAID)
-  totalCents    Int
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
-  student    Student?    @relation(fields: [studentId], references: [id])
-  lines      InvoiceLine[]
-  payments   Payment[]
-  orders     Order[]
-  documents  Document[]
-
-  @@index([studentId])
-  @@index([enrollmentId])
-  @@index([status])
-}
-
-enum InvoiceStatus {
-  UNPAID
-  PARTIALLY_PAID
-  PAID
-  LATE
-  REFUNDED
-  CANCELLED
-}
-
-model InvoiceLine {
-  id          String  @id @default(uuid())
-  invoiceId   String
-  description String
-  quantity    Int     @default(1)
-  unitPriceCents Int
-  totalCents  Int
-
-  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-}
-
+// Un paiement est rattaché à une commande ThriveCart (orderId) ou
+// enregistré manuellement sur une inscription (enrollmentId), p.ex. OPCO.
 model Payment {
   id             String      @id @default(uuid())
-  invoiceId      String?
+  orderId        String?
   enrollmentId   String?
   amountCents    Int
   paymentDate    DateTime
@@ -457,10 +415,10 @@ model Payment {
   comment        String?
   createdAt      DateTime    @default(now())
 
-  invoice    Invoice?    @relation(fields: [invoiceId], references: [id])
-  // Un paiement peut être rattaché à une facture ou enregistré directement (OPCO)
+  order      Order?      @relation(fields: [orderId], references: [id])
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
 
-  @@index([invoiceId])
+  @@index([orderId])
   @@index([enrollmentId])
 }
 
@@ -481,7 +439,9 @@ model Order {
   id             String    @id @default(uuid())
   externalId     String    @unique // order_id ThriveCart
   studentId      String?
-  invoiceId      String?
+  email          String?   // email du payeur (affiché si commande non rapprochée)
+  firstName      String?
+  lastName       String?
   productExternalId String?
   productName    String?
   amountCents    Int
@@ -493,9 +453,10 @@ model Order {
   rawPayload     Json?     // payload complet du webhook/API (traçabilité)
   createdAt      DateTime  @default(now())
 
-  student Student?  @relation(fields: [studentId], references: [id])
-  invoice Invoice?  @relation(fields: [invoiceId], references: [id])
-  refunds  Refund[]
+  student   Student?  @relation(fields: [studentId], references: [id])
+  payments  Payment[]
+  refunds   Refund[]
+  documents Document[]
 
   @@index([studentId])
   @@index([productExternalId])
@@ -943,7 +904,7 @@ model AuditLog {
 model Notification {
   id        String   @id @default(uuid())
   userId    String
-  type      String   // dossier_incomplet, facture_impayee...
+  type      String   // dossier_incomplet, commande_non_rapprochee...
   title     String
   link      String?
   isRead    Boolean  @default(false)
@@ -1025,8 +986,9 @@ enum ImprovementStatus {
    normalisé).
 3. **Financement ≠ paiement** : `FundingApplication.accepted` ne signifie pas
    paiement reçu ; `Payment` est une entité distincte.
-4. **Paiement ≠ facture** : une facture peut avoir plusieurs paiements ; un
-   paiement peut être enregistré directement (viré OPCO) sans facture.
+4. **Paiement ≠ commande** : une commande ThriveCart peut être associée à
+   plusieurs paiements/remboursements ; un paiement peut aussi être enregistré
+   manuellement sur une inscription (viré OPCO) sans commande.
 5. **Idempotence** : `ExternalEvent` avec `@@unique([integrationId, externalEventId])`
    garantit qu'un webhook reçu deux fois n'est traité qu'une fois.
 6. **Montants en centimes** : toutes les colonnes `*Cents` sont des `Int`.

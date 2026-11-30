@@ -36,10 +36,30 @@ export interface PrismaLike {
     upsert<T = unknown>(args: Record<string, unknown>): Promise<T>;
   };
 
-  invoice: {
+  student: {
+    findFirst<T = unknown>(args: Record<string, unknown>): Promise<T | null>;
     findMany<T = unknown>(args: Record<string, unknown>): Promise<T[]>;
-    findUnique<T = unknown>(args: Record<string, unknown>): Promise<T | null>;
     update<T = unknown>(args: Record<string, unknown>): Promise<T>;
+  };
+
+  order: {
+    findUnique<T = unknown>(args: Record<string, unknown>): Promise<T | null>;
+    create<T = unknown>(args: Record<string, unknown>): Promise<T>;
+    update<T = unknown>(args: Record<string, unknown>): Promise<T>;
+  };
+
+  payment: {
+    findFirst<T = unknown>(args: Record<string, unknown>): Promise<T | null>;
+    create<T = unknown>(args: Record<string, unknown>): Promise<T>;
+  };
+
+  refund: {
+    findFirst<T = unknown>(args: Record<string, unknown>): Promise<T | null>;
+    create<T = unknown>(args: Record<string, unknown>): Promise<T>;
+  };
+
+  externalEvent: {
+    updateMany(args: Record<string, unknown>): Promise<{ count: number }>;
   };
 
   trainingSession: {

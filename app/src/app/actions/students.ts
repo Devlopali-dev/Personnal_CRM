@@ -258,7 +258,6 @@ export async function mergeStudents(formData: FormData) {
     }[] = [
       tx.waitlistEntry,
       tx.enrollment,
-      tx.invoice,
       tx.order,
       tx.questionnaireResponse,
       tx.document,

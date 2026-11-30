@@ -261,7 +261,6 @@ export async function runLoop(opts: RunOptions): Promise<void> {
     batchSize: opts.batchSize,
     relanceAfterDays: opts.relanceAfterDays,
     maxReminderCount: opts.maxReminderCount,
-    paymentReminderAfterDays: opts.paymentReminderAfterDays,
     upcomingWindowDays: opts.upcomingWindowDays,
     finishedWindowDays: opts.finishedWindowDays,
   };

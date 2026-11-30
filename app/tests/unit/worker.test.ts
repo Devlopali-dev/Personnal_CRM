@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { backoffMs, WORKER_DEFAULTS } from '@/lib/worker/constants';
 import { processTasks, processWebhooks, runOnce } from '@/lib/worker/runner';
-import { questionnaireRelance, paymentReminder, sessionUpcoming, sessionFinished } from '@/lib/worker/handlers';
+import { questionnaireRelance, thrivecartOrderSync, sessionUpcoming, sessionFinished } from '@/lib/worker/handlers';
 import {
   scheduleQuestionnaireRelances,
-  schedulePaymentReminders,
   scheduleSessionUpcoming,
   scheduleSessionFinished,
 } from '@/lib/worker/scheduler';
@@ -37,12 +36,24 @@ function matches(record: Row, where: Record<string, unknown> | undefined): boole
     }
     if (cond && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
       const op = cond as Record<string, unknown>;
+      const insensitive = op.mode === 'insensitive';
       if ('in' in op) {
         if (!(op.in as unknown[]).includes(actual)) return false;
         continue;
       }
+      if ('contains' in op) {
+        if (typeof actual !== 'string') return false;
+        const needle = String(op.contains);
+        const hay = insensitive ? actual.toLowerCase() : actual;
+        if (!hay.includes(insensitive ? needle.toLowerCase() : needle)) return false;
+        continue;
+      }
       if ('equals' in op) {
-        if (actual !== op.equals) return false;
+        if (insensitive) {
+          if (String(actual ?? '').toLowerCase() !== String(op.equals).toLowerCase()) return false;
+        } else if (actual !== op.equals) {
+          return false;
+        }
         continue;
       }
       if ('not' in op) {
@@ -87,7 +98,11 @@ function createFakeDb(initial: Record<string, Row[]> = {}) {
     webhookDelivery: [],
     emailLog: [],
     questionnaireResponse: [],
-    invoice: [],
+    student: [],
+    order: [],
+    payment: [],
+    refund: [],
+    externalEvent: [],
     trainingSession: [],
     trainingSurvey: [],
     questionnaireVersion: [],
@@ -101,18 +116,21 @@ function createFakeDb(initial: Record<string, Row[]> = {}) {
   function findRows(model: string, args: Record<string, unknown>): Row[] {
     const { where, orderBy, take } = args as {
       where?: Record<string, unknown>;
-      orderBy?: Record<string, string>;
+      orderBy?: Record<string, string> | Array<Record<string, string>>;
       take?: number;
     };
     let rows = (store[model] ?? []).filter((r) => matches(r, where));
     if (orderBy) {
+      const sorters = Array.isArray(orderBy) ? orderBy : [orderBy];
       rows = [...rows].sort((a, b) => {
-        for (const [key, dir] of Object.entries(orderBy)) {
-          const av = a[key] as number | string | Date;
-          const bv = b[key] as number | string | Date;
-          if (av === bv) continue;
-          const cmp = av < bv ? -1 : 1;
-          return dir === 'asc' ? cmp : -cmp;
+        for (const s of sorters) {
+          for (const [key, dir] of Object.entries(s)) {
+            const av = a[key] as number | string | Date;
+            const bv = b[key] as number | string | Date;
+            if (av === bv) continue;
+            const cmp = av < bv ? -1 : 1;
+            return dir === 'asc' ? cmp : -cmp;
+          }
         }
         return 0;
       });
@@ -214,11 +232,51 @@ function createFakeDb(initial: Record<string, Row[]> = {}) {
         return clone(row);
       },
     },
-    invoice: {
-      findMany: (args: Record<string, unknown>) => findRows('invoice', args),
-      findUnique: async (args: Record<string, unknown>) => findRows('invoice', args)[0] ?? null,
+    student: {
+      findFirst: async (args: Record<string, unknown>) => findRows('student', args)[0] ?? null,
+      findMany: (args: Record<string, unknown>) => findRows('student', args),
       update: (args: Record<string, unknown>) =>
-        updateById('invoice', (args as { where: Record<string, unknown> }).where, (args as { data: Record<string, unknown> }).data),
+        updateById('student', (args as { where: Record<string, unknown> }).where, (args as { data: Record<string, unknown> }).data),
+    },
+    order: {
+      findUnique: async (args: Record<string, unknown>) =>
+        (store.order ?? []).find((r) => {
+          const where = (args as { where: Record<string, unknown> }).where;
+          return where && 'externalId' in where ? r.externalId === where.externalId : r.id === where?.id;
+        }) ?? null,
+      create: (args: Record<string, unknown>) => {
+        const row = {
+          id: nextId(),
+          status: 'PENDING',
+          currency: 'EUR',
+          createdAt: new Date(),
+          ...((args as { data?: Row }).data ?? {}),
+        };
+        (store.order ??= []).push(row);
+        return clone(row);
+      },
+      update: (args: Record<string, unknown>) =>
+        updateById('order', (args as { where: Record<string, unknown> }).where, (args as { data: Record<string, unknown> }).data),
+    },
+    payment: {
+      findFirst: async (args: Record<string, unknown>) => findRows('payment', args)[0] ?? null,
+      create: (args: Record<string, unknown>) => {
+        const row = { id: nextId(), createdAt: new Date(), ...((args as { data?: Row }).data ?? {}) };
+        (store.payment ??= []).push(row);
+        return clone(row);
+      },
+    },
+    refund: {
+      findFirst: async (args: Record<string, unknown>) => findRows('refund', args)[0] ?? null,
+      create: (args: Record<string, unknown>) => {
+        const row = { id: nextId(), createdAt: new Date(), ...((args as { data?: Row }).data ?? {}) };
+        (store.refund ??= []).push(row);
+        return clone(row);
+      },
+    },
+    externalEvent: {
+      updateMany: (args: Record<string, unknown>) =>
+        updateMany('externalEvent', (args as { where: Record<string, unknown> }).where, (args as { data: Record<string, unknown> }).data),
     },
     trainingSession: {
       findMany: (args: Record<string, unknown>) => findRows('trainingSession', args),
@@ -673,50 +731,83 @@ describe('handlers', () => {
     expect(store.emailLog).toHaveLength(0);
   });
 
-  it('paymentReminder marque LATE une facture UNPAID échue', async () => {
+  it('thrivecartOrderSync applique une commande et marque l’événement PROCESSED', async () => {
     const { prisma, store } = createFakeDb({
-      invoice: [
+      externalEvent: [
         {
-          id: 'inv1',
-          number: 'F-2025-001',
-          status: 'UNPAID',
-          totalCents: 125_000,
-          dueDate: new Date('2025-01-01T00:00:00.000Z'),
-          student: { id: 's1', firstName: 'Jean', lastName: 'Dupont', email: 'jean@example.com' },
+          id: 'evt1',
+          integrationId: 'int1',
+          externalEventId: 'order:ORD-1',
+          type: 'thrivecart.order',
+          status: 'RECEIVED',
+          payload: {},
+          attempts: 0,
         },
+      ],
+      student: [
+        { id: 's1', firstName: 'Jean', lastName: 'Dupont', email: 'JEAN@example.com' },
       ],
     });
 
-    await paymentReminder(
-      { type: 'payment.reminder', payload: { invoiceId: 'inv1' } } as never,
+    await thrivecartOrderSync(
+      {
+        type: 'thrivecart.order.sync',
+        payload: {
+          integrationId: 'int1',
+          externalEventId: 'order:ORD-1',
+          kind: 'order',
+          order: {
+            externalId: 'ORD-1',
+            email: 'jean@example.com',
+            amountCents: 125_000,
+            currency: 'EUR',
+            status: 'PAID',
+            productName: 'React Avancé',
+          },
+        },
+      } as never,
       { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
     );
 
-    expect(okEmail).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Rappel de paiement — Facture F-2025-001' }));
-    expect(store.invoice[0].status).toBe('LATE');
-    expect(store.emailLog[0].status).toBe('SENT');
+    expect(store.order).toHaveLength(1);
+    expect(store.order[0]).toMatchObject({ externalId: 'ORD-1', status: 'PAID', studentId: 's1' });
+    expect(store.payment).toHaveLength(1);
+    expect(store.payment[0]).toMatchObject({ orderId: store.order[0].id, method: 'THRIVECART' });
+    expect(store.externalEvent[0].status).toBe('PROCESSED');
   });
 
-  it('paymentReminder ne modifie pas une facture PAID', async () => {
-    const { prisma } = createFakeDb({
-      invoice: [
+  it('thrivecartOrderSync marque l’événement FAILED quand la commande est inconnue', async () => {
+    const { prisma, store } = createFakeDb({
+      externalEvent: [
         {
-          id: 'inv1',
-          number: 'F-2025-001',
-          status: 'PAID',
-          totalCents: 125_000,
-          dueDate: new Date('2025-01-01T00:00:00.000Z'),
-          student: { id: 's1', firstName: 'Jean', lastName: 'Dupont', email: 'jean@example.com' },
+          id: 'evt1',
+          integrationId: 'int1',
+          externalEventId: 'refund:ORD-99',
+          type: 'thrivecart.refund',
+          status: 'RECEIVED',
+          payload: {},
+          attempts: 0,
         },
       ],
     });
 
-    await paymentReminder(
-      { type: 'payment.reminder', payload: { invoiceId: 'inv1' } } as never,
-      { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
-    );
+    await expect(
+      thrivecartOrderSync(
+        {
+          type: 'thrivecart.order.sync',
+          payload: {
+            integrationId: 'int1',
+            externalEventId: 'refund:ORD-99',
+            kind: 'refund',
+            refund: { orderId: 'ORD-99', amountCents: 50_000, refundedAt: new Date() },
+          },
+        } as never,
+        { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
+      ),
+    ).rejects.toThrow('Commande ThriveCart inconnue');
 
-    expect(okEmail).not.toHaveBeenCalled();
+    expect(store.externalEvent[0].status).toBe('FAILED');
+    expect(store.externalEvent[0].error).toContain('Commande ThriveCart inconnue');
   });
 
   it('sessionUpcoming envoie une convocation à chaque étudiant avec email', async () => {
@@ -852,28 +943,6 @@ describe('scheduler', () => {
     });
     expect(count).toBe(0);
     expect(store.task).toHaveLength(0);
-  });
-
-  it('planifie un rappel de paiement pour une facture UNPAID échue, une seule fois', async () => {
-    const { prisma, store } = createFakeDb({
-      invoice: [
-        {
-          id: 'inv1',
-          number: 'F-2025-001',
-          status: 'UNPAID',
-          totalCents: 125_000,
-          dueDate: new Date('2025-01-01T00:00:00.000Z'),
-        },
-      ],
-    });
-
-    const first = await schedulePaymentReminders({ prisma, now: () => NOW, paymentReminderAfterDays: 2 });
-    expect(first).toBe(1);
-    expect(store.task[0]).toMatchObject({ type: 'payment.reminder', payload: { invoiceId: 'inv1' } });
-
-    store.task[0].status = 'SUCCESS';
-    const second = await schedulePaymentReminders({ prisma, now: () => NOW, paymentReminderAfterDays: 2 });
-    expect(second).toBe(0);
   });
 
   it('planifie les convocations pour les sessions à venir', async () => {

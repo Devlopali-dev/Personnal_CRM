@@ -35,7 +35,6 @@ runLoop({
   webhookEventTypePrefix: process.env.WORKER_EVENT_TYPE_PREFIX || undefined,
   relanceAfterDays: numberFromEnv(process.env.WORKER_RELANCE_AFTER_DAYS, 3),
   maxReminderCount: numberFromEnv(process.env.WORKER_MAX_REMINDER_COUNT, 3),
-  paymentReminderAfterDays: numberFromEnv(process.env.WORKER_PAYMENT_REMINDER_AFTER_DAYS, 2),
   upcomingWindowDays: numberFromEnv(process.env.WORKER_UPCOMING_WINDOW_DAYS, 5),
   finishedWindowDays: numberFromEnv(process.env.WORKER_FINISHED_WINDOW_DAYS, 2),
   logger: (msg) => console.log(`[worker] ${new Date().toISOString()} ${msg}`),

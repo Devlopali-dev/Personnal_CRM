@@ -5,17 +5,15 @@ import { Badge, Card } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
 
 async function getDashboardData() {
-  const [studentCount, trainingCount, sessionCount, openSessionCount, unpaidInvoices] =
+  const [studentCount, trainingCount, sessionCount, openSessionCount, unreconciledOrders] =
     await Promise.all([
       prisma.student.count(),
       prisma.training.count({ where: { isArchived: false } }),
       prisma.trainingSession.count(),
       prisma.trainingSession.count({ where: { status: 'OPEN' } }),
-      prisma.invoice.count({
-        where: { status: { in: ['UNPAID', 'PARTIALLY_PAID', 'LATE'] } },
-      }),
+      prisma.order.count({ where: { studentId: null } }),
     ]);
-  return { studentCount, trainingCount, sessionCount, openSessionCount, unpaidInvoices };
+  return { studentCount, trainingCount, sessionCount, openSessionCount, unreconciledOrders };
 }
 
 const statusLabels: Record<string, string> = {
@@ -65,7 +63,7 @@ export default async function DashboardPage() {
           <h3 className="mb-3 font-semibold text-slate-900">Actions à effectuer</h3>
           <ul className="space-y-2 text-sm text-slate-700">
             <li>3 dossiers incomplets</li>
-            <li>{data.unpaidInvoices} factures impayées</li>
+            <li>{data.unreconciledOrders} commandes à rapprocher</li>
             <li>2 questionnaires à envoyer</li>
             <li>1 document à signer</li>
           </ul>

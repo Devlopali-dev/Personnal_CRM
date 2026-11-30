@@ -27,7 +27,7 @@ Phase 1  Socle technique (auth, docker, prisma, UI, tableau de bord initial)
    │   ← VALIDATION
 Phase 2  Gestion métier (CRM, formations, sessions, inscriptions) → utilitaire
    │   ← VALIDATION
-Phase 3  Gestion financière (financements, OPCO, facturation, paiements)
+Phase 3  Gestion financière (financements, OPCO, paiements, commandes)
    │   ← VALIDATION
 Phase 4  Documents & communication (modèles, PDF, Documenso, Resend, Mattermost)
    │   ← VALIDATION
@@ -149,26 +149,26 @@ Phase 1. Modèles Prisma CRM, Training, Session, Enrollment.
 - **Financements** : types (CPF, OPCO, entreprise, particulier).
 - **Dossiers OPCO** : référence, montants demandé/accepté, dates, statuts
   (à constituer → … → accepté/refusé), documents, commentaires.
-- **Facturation** : factures + lignes, statuts, numérotation.
-- **Paiements** : enregistrement manuel (virés OPCO), montant facturé/payé/
-  restant, mode, référence, plusieurs paiements par facture, statuts.
-- **Commandes ThriveCart** : rapprochement automatique des ventes avec les
+- **Paiements** : enregistrement manuel (virés OPCO) sur une inscription,
+  montant attendu (`Enrollment.totalCents`)/payé/restant, mode, référence,
+  plusieurs paiements par inscription, statut dérivé (non payé / partiel / payé).
+- **Commandes ThriveCart** : rapprochement des ventes avec les
   fiches étudiants (base de la synchronisation — complétée en Phase 6).
-- **Tableau de bord financier** : CA facturé/encaissé, reste à encaisser,
-  factures impayées, OPCO acceptés/en attente, répartition par financement
+- **Tableau de bord financier** : CA des commandes/encaissé, reste à encaisser,
+  commandes non rapprochées, OPCO acceptés/en attente, répartition par financement
   et formation, évolution mensuelle/annuelle, filtres période/formation/financement.
 - **Relances de paiement** (emails — templates préparées, envoi via Resend).
 
 ### Critères de validation
 - Enregistrer un dossier OPCO et suivre son statut jusqu'au paiement.
-- Créer une facture, encaisser partiellement, voir les restes à encaisser.
+- Encaisser partiellement un paiement manuel sur une inscription, voir les restes à encaisser.
 - Tableau de bord financier correct et filtrable.
 - Rapprochement manuel des commandes ThriveCart avec étudiants.
 - Montants exacts (centimes) — pas d'erreur d'arrondi.
 - Tests financiers (calculs de totaux, statuts).
 
 ### Dépendances
-Phase 2 (étudiants, inscriptions). Modèles Funding, Invoice, Payment, Order.
+Phase 2 (étudiants, inscriptions). Modèles Funding, Payment, Order.
 
 ---
 
@@ -246,19 +246,26 @@ Answer, ImprovementAction.
 ### Tâches
 - **ThriveCart** (capacités vérifiées + points verrouillés en Phase 0) :
   - Synchronisation commandes/clients/produits/montants/dates/statuts/refunds
-    via API REST + webhooks granulaires (`order_created`, `order_refund_*`, …).
-  - Synchronisation automatique (webhooks), périodique (tâche planifiée) et
-    manuelle.
-  - Journal de synchronisation, gestion des erreurs, **rejeu** des événements.
-  - **Idempotence** et règle de priorité (ne pas écraser les modifications
-    manuelles).
-  - Interface de **rapprochement manuel** commande ↔ étudiant.
+    via API REST (`/api/external`) + webhooks.
+  - Webhook : **form-encoded catch-all** (vérifié par `thrivecart_secret`) +
+    événements JSON granulaires journalisés en `SKIPPED` (aucune signature
+    vérifiable, jamais traités).
+  - Synchronisation **manuelle** (page Commandes) ; la sync périodique est
+    exclue en V1.
+  - Journal de synchronisation (`ExternalEvent`), gestion des erreurs,
+    **rejeu** des événements, **idempotence** (`@@unique(integrationId,
+    externalEventId)`).
+  - Interface de **rapprochement manuel** commande ↔ étudiant (champ texte
+    unique : prénom, nom OU email, insensible à la casse).
+  - Import d'une **facture PDF** comme Document lié à une commande
+    (`Document.orderId`, stockage `STORAGE_DIR`, route de téléchargement).
   - ✅ Décision actée (Phase 0) : les données **cours** (progression) ne sont
     **pas exposées** par l'API — suivi de progression **local dans l'ERP**,
     gestion vidéo/accès côté ThriveCart.
-- **Automatisations (worker interne)** : file `Task` + planificateur — relances
-  questionnaires, relances paiement, rappels de sessions, emails transactionnels,
-  notifications. Retries, backoff, rejeu manuel, journalisation.
+- **Automatisations (worker interne)** : file `Task` + planificateur — handler
+  `thrivecartOrderSync` (apply order/refund), relances questionnaires, rappels
+  de sessions, emails transactionnels, notifications. Retries, backoff, rejeu
+  manuel, journalisation.
   ✅ Décision actée : **n8n écarté** — le worker interne couvre ces usages.
 - **Notifications** internes (table `Notification`).
 
@@ -309,7 +316,7 @@ Phases 1-6.
 |---|---|---|
 | 1 | 0 | User, AuthIdentity, Role, AuditLog, Task, Notification |
 | 2 | 1 | Student, Company, Training, TrainingVersion, TrainingSession, SessionDate, Waitlist, Enrollment |
-| 3 | 2 | FundingOrganization, FundingApplication, Invoice, InvoiceLine, Payment, Order, Refund |
+| 3 | 2 | FundingOrganization, FundingApplication, Payment, Order, Refund |
 | 4 | 2-3 | Document, DocumentTemplate, Signature, EmailTemplate, EmailLog, Communication* |
 | 5 | 2, 4 | Questionnaire*, Question, Response, Answer, ImprovementAction |
 | 6 | 2-3, 4, 5 | ExternalIntegration, ExternalEvent, WebhookDelivery |
@@ -343,7 +350,7 @@ métier), puis l'**API** (routes + validation), puis l'**UI**, et enfin les
 | Niveau | Outil | Périmètre |
 |---|---|---|
 | Unitaire + intégration | **Vitest** | Logique métier (statuts, calculs financiers, RBAC, connecteurs mockés) |
-| End-to-end | **Playwright** | Flux clés : connexion, création étudiant → inscription → facture, questionnaire |
+| End-to-end | **Playwright** | Flux clés : connexion, création étudiant → inscription → commande, questionnaire |
 
 Mise en place en Phase 1 (ossature), étendue au fil des phases ; suite verte
 requise en Phase 7. Couverture par module (cf. `API.md` §15).

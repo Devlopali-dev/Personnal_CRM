@@ -9,7 +9,7 @@
 
 Application Web privée, auto-hébergée sur le VPS, monolithique modulaire, en
 Next.js + TypeScript + PostgreSQL + Prisma. Elle centralise la gestion des
-étudiants, formations, sessions, inscriptions, financements, facturation,
+étudiants, formations, sessions, inscriptions, financements, commandes,
 questionnaires, documents et communications, tout en s'appuyant sur les
 services spécialisés existants (ThriveCart, Mattermost, Resend, Documenso,
 Authentik).
@@ -69,7 +69,7 @@ organisé en **modules métier indépendants**. Chaque module possède :
 │                        MODULES MÉTIER                         │
 │                                                               │
 │   CRM          Formations     Sessions      Inscriptions      │
-│   Financements Facturation    Questionnaires Documents        │
+│   Financements Commandes     Questionnaires Documents        │
 │   Communications  Automatisations  Amélioration continue      │
 │                                                               │
 └───────┬───────────────────────────────────────────┬───────────┘
@@ -116,7 +116,7 @@ dashboard/
 │  │  ├─ training/   # formations, versions, sessions, dates
 │  │  ├─ enrollment/ # inscriptions, statuts
 │  │  ├─ funding/    # financements, OPCO
-│  │  ├─ billing/    # factures, paiements, commandes
+│  │  ├─ billing/    # commandes ThriveCart, rapprochement, paiements
 │  │  ├─ survey/     # questionnaires, réponses
 │  │  ├─ documents/  # modèles, génération, signatures
 │  │  ├─ comms/      # références de communication
@@ -191,7 +191,7 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
 | **Sessions** | Dates multiples non consécutives, capacité, statuts, liste d'attente, taux de remplissage, calendrier. |
 | **Inscriptions** | Entité indépendante reliant étudiant/formation/session/financement/dossier/suivi financier ; statuts administratifs. |
 | **Financements** | Types (CPF/OPCO/entreprise/particulier), dossiers OPCO avec statuts, rapprochement ThriveCart. |
-| **Facturation** | Factures + lignes, paiements multiples, statuts, relances, impayés. |
+| **Commandes & paiements** | Commandes ThriveCart (webhook + sync manuelle), rapprochement étudiant, paiements manuels sur inscription, facture importée comme Document. |
 | **Questionnaires** | Créateur (8 types de questions), modèles, envoi/relance via Resend, liens sécurisés, analyse, exports. |
 | **Documents** | Modèles à variables, génération PDF, archivage, versions, Documenso pour signature. |
 | **Communications** | Références Mattermost (lien uniquement, pas de duplication), associations manuelles. |

@@ -113,7 +113,6 @@ model Student {
   emailLogs              EmailLog[]
   auditLogs              AuditLog[]
   waitlistEntries        WaitlistEntry[]
-  invoices               Invoice[]
 
   @@index([lastName, firstName])
   @@index([email])
@@ -275,12 +274,12 @@ model Enrollment {
   training            Training                  @relation(fields: [trainingId], references: [id])
   session             TrainingSession?          @relation(fields: [trainingSessionId], references: [id])
   fundingApplications FundingApplication[]
-  invoices            Invoice[]
   documents           Document[]
   emailLogs           EmailLog[]
   communicationLinks  CommunicationEnrollment[]
   trainingSessionId   String?
   payments            Payment[]
+  totalCents          Int?
 
   @@unique([studentId, trainingId, sessionId])
   @@index([studentId])
@@ -375,56 +374,12 @@ enum FundingStatus {
 }
 
 // ============================================================
-// FACTURATION ET PAIEMENTS
+// PAIEMENTS
 // ============================================================
-
-model Invoice {
-  id           String        @id @default(uuid())
-  number       String        @unique
-  enrollmentId String?
-  studentId    String?
-  issueDate    DateTime
-  dueDate      DateTime
-  status       InvoiceStatus @default(UNPAID)
-  totalCents   Int
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-
-  enrollment Enrollment?   @relation(fields: [enrollmentId], references: [id])
-  student    Student?      @relation(fields: [studentId], references: [id])
-  lines      InvoiceLine[]
-  payments   Payment[]
-  orders     Order[]
-  documents  Document[]
-
-  @@index([studentId])
-  @@index([enrollmentId])
-  @@index([status])
-}
-
-enum InvoiceStatus {
-  UNPAID
-  PARTIALLY_PAID
-  PAID
-  LATE
-  REFUNDED
-  CANCELLED
-}
-
-model InvoiceLine {
-  id             String @id @default(uuid())
-  invoiceId      String
-  description    String
-  quantity       Int    @default(1)
-  unitPriceCents Int
-  totalCents     Int
-
-  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-}
 
 model Payment {
   id           String        @id @default(uuid())
-  invoiceId    String?
+  orderId      String?
   enrollmentId String?
   amountCents  Int
   paymentDate  DateTime
@@ -433,10 +388,10 @@ model Payment {
   comment      String?
   createdAt    DateTime      @default(now())
 
-  invoice    Invoice?    @relation(fields: [invoiceId], references: [id])
+  order      Order?      @relation(fields: [orderId], references: [id])
   enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
 
-  @@index([invoiceId])
+  @@index([orderId])
   @@index([enrollmentId])
 }
 
@@ -457,7 +412,9 @@ model Order {
   id                String      @id @default(uuid())
   externalId        String      @unique
   studentId         String?
-  invoiceId         String?
+  email             String?
+  firstName         String?
+  lastName          String?
   productExternalId String?
   productName       String?
   amountCents       Int
@@ -469,9 +426,10 @@ model Order {
   rawPayload        Json?
   createdAt         DateTime    @default(now())
 
-  student Student? @relation(fields: [studentId], references: [id])
-  invoice Invoice? @relation(fields: [invoiceId], references: [id])
-  refunds Refund[]
+  student   Student?  @relation(fields: [studentId], references: [id])
+  refunds   Refund[]
+  payments  Payment[]
+  documents Document[]
 
   @@index([studentId])
   @@index([productExternalId])
@@ -672,13 +630,14 @@ model Document {
   signatures           Signature[]
   fundingApplication   FundingApplication? @relation(fields: [fundingApplicationId], references: [id])
   fundingApplicationId String?
-  invoice              Invoice?            @relation(fields: [invoiceId], references: [id])
-  invoiceId            String?
+  order                Order?              @relation(fields: [orderId], references: [id])
+  orderId              String?
   documentTemplateId   String?
   trainingSessionId    String?
 
   @@index([studentId])
   @@index([enrollmentId])
+  @@index([orderId])
 }
 
 enum DocumentStatus {

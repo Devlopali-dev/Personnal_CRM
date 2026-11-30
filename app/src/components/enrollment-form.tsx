@@ -49,6 +49,7 @@ export function EnrollmentForm({
     adminStatus: string;
     pedagogicalStatus: string;
     financialStatus: string;
+    totalCents: number | null;
   };
   students: { id: string; lastName: string; firstName: string }[];
   trainings: { id: string; name: string; reference: string }[];
@@ -194,6 +195,27 @@ export function EnrollmentForm({
             ))}
           </select>
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="totalCents" className={labelClasses}>
+          Montant attendu (€, optionnel)
+        </label>
+        <input
+          id="totalCents"
+          name="totalCents"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="ex. 1200,00"
+          className={fieldClasses}
+          defaultValue={enrollment?.totalCents != null ? (enrollment.totalCents / 100).toString() : ''}
+        />
+        <p className="mt-1 text-xs text-slate-500">
+          Utilisé pour calculer automatiquement le statut financier lors de l&apos;enregistrement
+          d&apos;un paiement manuel.
+        </p>
+        {e('totalCents') && <p className={errorClasses}>{e('totalCents')![0]}</p>}
       </div>
 
       <div className="flex gap-2 pt-2">

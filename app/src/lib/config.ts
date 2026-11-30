@@ -26,4 +26,16 @@ export const config = {
   get documensoWebhookSecret(): string {
     return process.env.DOCUMENSO_WEBHOOK_SECRET ?? '';
   },
+  get thrivecartAccountId(): string {
+    return process.env.THRIVECART_ACCOUNT_ID ?? '';
+  },
+  get thrivecartApiKey(): string {
+    return process.env.THRIVECART_API_KEY ?? '';
+  },
+  get thrivecartWebhookSecret(): string {
+    return process.env.THRIVECART_WEBHOOK_SECRET ?? '';
+  },
+  get storageDir(): string {
+    return process.env.STORAGE_DIR ?? '/app/storage';
+  },
 };

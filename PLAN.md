@@ -38,7 +38,7 @@ Je dois pouvoir retrouver rapidement :
 - Les sessions auxquelles ils participent.
 - Le statut de leurs dossiers administratifs.
 - Le type et le statut de leur financement.
-- Les montants facturés et encaissés.
+- Les montants des commandes et les montants encaissés.
 - Les paiements restant à recevoir.
 - Les documents générés et signés.
 - Les questionnaires envoyés et leurs réponses.
@@ -214,10 +214,10 @@ Créer un tableau de bord permettant de visualiser immédiatement l'état de l'a
 
 ## 4.3 Indicateurs financiers
 
-- Chiffre d'affaires facturé.
+- Chiffre d'affaires des commandes ThriveCart.
 - Chiffre d'affaires encaissé.
 - Montant restant à encaisser.
-- Factures impayées.
+- Commandes non rapprochées.
 - Financements OPCO acceptés.
 - Financements OPCO en attente.
 - Paiements en retard.
@@ -228,7 +228,7 @@ Créer une zone de tâches et notifications :
 
 - Dossiers incomplets.
 - Documents non signés.
-- Factures impayées.
+- Commandes non rapprochées.
 - Questionnaires non complétés.
 - Sessions à venir.
 - Formations terminées.
@@ -264,7 +264,7 @@ Chaque étudiant possède une fiche individuelle.
 
 - Type de financement.
 - Organisme financeur.
-- Informations de facturation.
+- Informations de commande (rapprochement ThriveCart).
 - Statut administratif.
 - Documents associés.
 - Historique des modifications.
@@ -473,7 +473,7 @@ Les paiements OPCO étant virés directement sur le compte bancaire de mon entre
 
 Prévoir :
 
-- Montant facturé.
+- Montant attendu (par inscription).
 - Montant payé.
 - Montant restant.
 - Date de paiement.
@@ -481,29 +481,24 @@ Prévoir :
 - Référence.
 - Commentaire.
 
-Statuts :
+Statuts financiers d'une inscription (dérivés) :
 
 - Non payé.
 - Partiellement payé.
 - Payé.
-- En retard.
-- Remboursé.
-- Annulé.
-
-Une facture peut faire l'objet de plusieurs paiements.
 
 Un financement accepté ne signifie pas que le paiement a été reçu.
 
-Un paiement reçu ne doit pas être confondu avec une commande ou une facture.
+Un paiement reçu ne doit pas être confondu avec une commande ThriveCart.
 
 ## 9.5 Tableau de bord financier
 
 Afficher :
 
-- Chiffre d'affaires facturé.
-- Chiffre d'affaires encaissé.
+- Chiffre d'affaires des commandes ThriveCart.
+- Montant encaissé (paiements manuels + commandes payées).
 - Reste à encaisser.
-- Factures impayées.
+- Commandes non rapprochées d'un étudiant.
 - Montant des financements OPCO acceptés.
 - Montant des financements en attente.
 - Répartition du chiffre d'affaires par financement.
@@ -989,8 +984,6 @@ Entités principales :
 - FundingOrganization.
 
 ### Finance
-- Invoice.
-- InvoiceLine.
 - Payment.
 - Order.
 - Refund.
@@ -1058,7 +1051,7 @@ Créer une interface moderne, professionnelle, épurée et responsive.
 4. Sessions.
 5. Inscriptions.
 6. Financements.
-7. Facturation et paiements.
+7. Commandes et paiements.
 8. Questionnaires.
 9. Documents.
 10. Communications.
@@ -1163,10 +1156,10 @@ Développer :
 
 - Financements.
 - Dossiers OPCO.
-- Facturation.
+- Commandes ThriveCart.
 - Paiements.
 - Encaissements.
-- Suivi des impayés.
+- Suivi des commandes non rapprochées.
 - Tableau de bord financier.
 
 ## PHASE 4 — DOCUMENTS ET COMMUNICATION
@@ -1200,12 +1193,11 @@ Développer :
 
 Développer :
 
-- ThriveCart.
-- Synchronisation.
-- Webhooks.
-- Automatisations (worker interne).
-- Gestion des événements.
+- ThriveCart : webhook (form-encoded catch-all + événements JSON granulaires journalisés), synchronisation manuelle des transactions, rapprochement des commandes avec les fiches étudiants.
+- Worker interne : traitement asynchrone des événements (synchronisation des commandes et remboursements).
+- Gestion des événements (`ExternalEvent`, idempotence).
 - Journal de synchronisation.
+- Import de facture PDF comme Document lié à une commande.
 - Notifications.
 
 ## PHASE 7 — STABILISATION
