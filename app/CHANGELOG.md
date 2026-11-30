@@ -1,3 +1,10 @@
+# [0.9.0](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.3...v0.9.0) (2026-11-30)
+
+
+### Features
+
+* **thrivecart:** synchronise les commandes et supprime le module facturation ([0100c92](https://github.com/Devlopali-dev/Personnal_CRM/commit/0100c924441cd68ac2f85d595a40219239cb921b))
+
 ## [0.8.3](https://github.com/Devlopali-dev/Personnal_CRM/compare/v0.8.2...v0.8.3) (2026-11-29)
 
 
