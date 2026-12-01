@@ -99,39 +99,42 @@ l'interface locale ; le connecteur traduit vers l'API externe.
 ### 3.2 Organisation du code source (monorepo Next.js)
 
 ```
-dashboard/
-├─ prisma/
-│  ├─ schema.prisma            # Modèle de données
-│  └─ migrations/              # Migrations versionnées
-├─ src/
-│  ├─ app/                     # Routes Next.js (pages + route handlers)
-│  │  ├─ (auth)/               # Connexion / réinitialisation
-│  │  ├─ (dashboard)/          # Espace authentifié
-│  │  │  ├─ students/  trainings/  sessions/  enrollments/
-│  │  │  ├─ funding/    billing/    questionnaires/  documents/
-│  │  │  ├─ communications/  automations/  settings/
-│  │  │  └─ page.tsx          # Tableau de bord
-│  ├─ modules/                 # Modules métier (par domaine)
-│  │  ├─ crm/        # étudiants, entreprises
-│  │  ├─ training/   # formations, versions, sessions, dates
-│  │  ├─ enrollment/ # inscriptions, statuts
-│  │  ├─ funding/    # financements, OPCO
-│  │  ├─ billing/    # commandes ThriveCart, rapprochement, paiements
-│  │  ├─ survey/     # questionnaires, réponses
-│  │  ├─ documents/  # modèles, génération, signatures
-│  │  ├─ comms/      # références de communication
-│  │  ├─ email/      # envoi, historiques
-│  │  ├─ automation/ # événements, webhooks
-│  │  └─ quality/    # amélioration continue, réclamations
-│  ├─ connectors/              # Adaptateurs externes
-│  │  ├─ thrivecart/  resend/  documenso/  authentik/  mattermost/
-│  ├─ lib/                     # Prisma client, utils, config
-│  ├─ server/                  # auth, rbac, audit, files, tasks
-│  └─ shared/                  # types, schémas zod, constantes
-├─ tests/
-│  ├─ unit/  integration/  e2e/
-├─ docker-compose.yml
-└─ .env.example
+dashboard/                    # racine du dépôt
+├─ app/                       # application Next.js (App Router)
+│  ├─ prisma/
+│  │  ├─ schema.prisma            # Modèle de données (source DATABASE.md)
+│  │  └─ migrations/              # Migrations versionnées
+│  ├─ src/
+│  │  ├─ app/
+│  │  │  ├─ (auth)/               # Connexion / réinitialisation / premier lancement
+│  │  │  ├─ (app)/                # Espace authentifié (RBAC)
+│  │  │  │  ├─ students/  companies/  trainings/  sessions/  waitlists/
+│  │  │  │  ├─ enrollments/  funding/  funders/  billing/orders/
+│  │  │  │  ├─ questionnaires/  surveys/  documents/  communications/
+│  │  │  │  ├─ emails/  automations/  quality/  notifications/  admin/  search/
+│  │  │  │  └─ page.tsx           # Tableau de bord
+│  │  │  ├─ actions/              # Server Actions (mutations métier, RBAC)
+│  │  │  │  ├─ students.ts  trainings.ts  sessions.ts  enrollments.ts
+│  │  │  │  ├─ funding.ts  funders.ts  thrivecart.ts  questionnaires.ts
+│  │  │  │  ├─ surveys.ts  documents.ts  emails.ts  communications.ts
+│  │  │  │  ├─ automations.ts  tasks.ts  webhook-deliveries.ts
+│  │  │  │  ├─ quality.ts  notifications.ts  admin.ts  rbac.ts  auth.ts
+│  │  │  │  └─ password.ts  questionnaire-responses.ts
+│  │  │  ├─ api/                  # Route Handlers (lectures/actions + webhooks)
+│  │  │  │  ├─ auth/authentik/    # login + callback OIDC
+│  │  │  │  ├─ documents/[id]/download/  exports/  health/
+│  │  │  │  └─ webhooks/           # thrivecart/ resend/ documenso/
+│  │  │  └─ repondre/[token]/      # réponse publique questionnaire (lien sécurisé)
+│  │  ├─ components/              # Composants UI + formulaires
+│  │  └─ lib/                     # Prisma client, config, utilitaires
+│  │     ├─ *-core.ts             # Connecteurs externes (thrivecart/email/documenso/authentik)
+│  │     └─ worker/               # Worker interne (file Task) + handlers
+│  ├─ tests/unit/                 # Tests unitaires Vitest
+│  ├─ e2e/                        # Tests e2e Playwright (flux clés)
+│  ├─ .env.example
+│  └─ playwright.config.ts
+├─ ARCHITECTURE.md  API.md  DATABASE.md  ROADMAP.md  GUIDE_UTILISATEUR.md
+└─ docker-compose.yml
 ```
 
 ### 3.3 Motifs transverses
@@ -187,12 +190,12 @@ tokens API sécurisés, journal des opérations sensibles, sauvegardes réguliè
 |---|---|
 | **Tableau de bord** | KPI commerciaux, pédagogiques, financiers ; zone d'actions à effectuer ; filtres par période ; indicateurs cliquables. |
 | **CRM** | Fiches étudiants, entreprises, recherche/filtres/tri, export CSV, détection de doublons, fusion, archivage, historique. |
-| **Formations** | Catalogue, versions (traçabilité), activation/archivage/duplication, questionnaires & sessions associées. |
+| **Formations** | Catalogue, versions (traçabilité), activation/archivage, questionnaires & sessions associées. |
 | **Sessions** | Dates multiples non consécutives, capacité, statuts, liste d'attente, taux de remplissage, calendrier. |
 | **Inscriptions** | Entité indépendante reliant étudiant/formation/session/financement/dossier/suivi financier ; statuts administratifs. |
 | **Financements** | Types (CPF/OPCO/entreprise/particulier), dossiers OPCO avec statuts, rapprochement ThriveCart. |
 | **Commandes & paiements** | Commandes ThriveCart (webhook + sync manuelle), rapprochement étudiant, paiements manuels sur inscription, facture importée comme Document. |
-| **Questionnaires** | Créateur (8 types de questions), modèles, envoi/relance via Resend, liens sécurisés, analyse, exports. |
+| **Questionnaires** | Créateur (8 types de questions), modèles, envoi via Resend, liens sécurisés, analyse dans la page questionnaire. |
 | **Documents** | Modèles à variables, génération PDF, archivage, versions, Documenso pour signature. |
 | **Communications** | Références Mattermost (lien uniquement, pas de duplication), associations manuelles. |
 | **Emails** | Modèles personnalisables, envoi Resend, historique + statuts (webhooks). |

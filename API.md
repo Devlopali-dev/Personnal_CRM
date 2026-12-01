@@ -57,24 +57,23 @@ seulement côté client).
 ## 2. Authentification
 
 > Voir ARCHITECTURE.md §4. Deux méthodes : Authentik (OIDC) et locale (Argon2id).
+> Les mutations d'authentification sont des **Server Actions** ; seuls les flux
+> OIDC utilisent des Route Handlers.
 
-| Méthode | Route / Action | Description |
+| Méthode | Server Action / Route | Description |
 |---|---|---|
-| POST | `/api/auth/login` | Connexion locale (email + mot de passe) |
-| POST | `/api/auth/logout` | Déconnexion (révocation session) |
-| POST | `/api/auth/forgot-password` | Envoi email de réinitialisation (Resend) |
-| POST | `/api/auth/reset-password` | Réinitialisation avec token |
-| GET | `/api/auth/session` | Session courante (`{ user, permissions }`) |
-| GET | `/api/auth/oidc/callback` | Callback Authentik |
+| Action | `login(formData)` | Connexion locale (email + mot de passe) |
+| Action | `logout()` | Déconnexion (révocation session) |
+| Action | `requestPasswordReset(formData)` | Envoi email de réinitialisation (Resend) |
+| Action | `resetPassword(formData)` | Réinitialisation avec token (usage unique, 1 h) |
+| Action | `setupAdmin(formData)` | Premier lancement — création du compte ADMIN |
+| GET | `/api/auth/authentik/login` | Démarrage du flux SSO Authentik (OIDC) |
+| GET | `/api/auth/authentik/callback` | Callback Authentik (échange de code) |
 
-Session : cookie HttpOnly, Secure, SameSite=Lax. Réponse `/api/auth/session` :
+Actions définies dans `src/app/actions/auth.ts` et `src/app/actions/password.ts`.
 
-```json
-{
-  "user": { "id": "uuid", "email": "a@b.fr", "name": "...", "role": "ADMIN" },
-  "permissions": ["student.read", "billing.write"]
-}
-```
+Session : cookie HttpOnly, Secure, SameSite=Lax. `setupAdmin` n'est disponible
+que si aucun compte ADMIN n'existe (sinon redirection vers `/login`).
 
 ---
 
@@ -82,18 +81,19 @@ Session : cookie HttpOnly, Secure, SameSite=Lax. Réponse `/api/auth/session` :
 
 ### 3.1 Étudiants
 
-| Action | Route / Action | Permission | Corps / Params |
+| Action | Server Action | Permission | Corps / Params |
 |---|---|---|---|
-| Lister | `student.list` | `student.read` | `page, pageSize, search, companyId, isArchived, sort` |
-| Détail | `student.get` | `student.read` | `id` |
-| Créer | `student.create` | `student.write` | voir corps ci-dessous |
-| Modifier | `student.update` | `student.write` | `id` + champs partiels |
-| Archiver | `student.archive` | `student.write` | `id` (archivage logique) |
-| Restaurer | `student.restore` | `student.write` | `id` |
-| Fusionner | `student.merge` | `student.write` | `{ keepId, mergeId }` |
-| Exporter CSV | `student.exportCsv` | `student.read` | filtres de liste |
+| Lister | page `/students` (lecture) | `student.read` | `page, pageSize, search, companyId, isArchived, sort` |
+| Détail | page `/students/[id]` | `student.read` | `id` |
+| Créer | `createStudent` | `student.write` | voir corps ci-dessous |
+| Modifier | `updateStudent` | `student.write` | `id` + champs partiels |
+| Archiver | `archiveStudent` | `student.write` | `id` (archivage logique) |
+| Restaurer | `restoreStudent` | `student.write` | `id` |
+| Fusionner | `mergeStudents` | `student.write` | `{ keepId, mergeId }` |
+| Export CSV | page `/api/exports/students` | `student.read` | filtres de liste |
+| Doublons | page `/students/duplicates` | `student.read` | détection par email normalisé |
 
-Corps de `student.create` :
+Corps de `createStudent` :
 
 ```json
 {
@@ -112,18 +112,19 @@ Corps de `student.create` :
 ```
 
 Contraintes :
-- **Détection de doublons** : email normalisé (minuscules) ; si un doublon est
-  détecté, renvoyer `409 DUPLICATE_STUDENT` avec la liste des candidats
-  (`suggestedMatches`), l'utilisateur choisit (fusion ou nouvel enregistrement).
+- **Doublons** : gérés via la page `/students/duplicates` (détection par email
+  normalisé) et l'action `mergeStudents` (`{ keepId, mergeId }`). `createStudent`
+  n'effectue pas de fusion automatique ; `student.email` est unique en base.
 - **Jamais** créer une nouvelle fiche pour une inscription existante.
 
 ### 3.2 Entreprises
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister / Chercher | `company.list` | `student.read` |
-| Créer | `company.create` | `student.write` |
-| Modifier | `company.update` | `student.write` |
+| Lister / Chercher | page `/companies` | `student.read` |
+| Créer | `createCompany` | `student.write` |
+| Modifier | `updateCompany` | `student.write` |
+| Archiver / Restaurer | `archiveCompany` / `restoreCompany` | `student.write` |
 
 ---
 
@@ -131,59 +132,57 @@ Contraintes :
 
 ### 4.1 Formations
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `training.list` | `training.read` |
-| Détail | `training.get` | `training.read` |
-| Créer | `training.create` | `training.write` |
-| Modifier | `training.update` | `training.write` |
-| Archiver / Activer | `training.archive` / `training.activate` | `training.write` |
-| Dupliquer | `training.duplicate` | `training.write` |
+| Lister | page `/trainings` | `training.read` |
+| Détail | page `/trainings/[id]` | `training.read` |
+| Créer | `createTraining` | `training.write` |
+| Modifier | `updateTraining` | `training.write` |
+| Archiver / Activer | `archiveTraining` / `restoreTraining` | `training.write` |
 
 ### 4.2 Versions
 
-| Action | Route / Action | Permission |
-|---|---|---|
-| Lister | `trainingVersion.list` | `training.read` |
-| Créer (devient version courante) | `trainingVersion.create` | `training.write` |
-| Définir courante | `trainingVersion.setCurrent` | `training.write` |
-
-Contrainte : une seule version `isCurrent=true` par formation ; les anciennes
-versions restent lisibles pour l'interprétation historique.
+La création d'une formation enregistre une première `TrainingVersion`
+(`versionNumber: 1`, `isCurrent: true`). `updateTraining` modifie la formation
+**en place** (aucune nouvelle version n'est auto-créée à l'édition en V1) ;
+le modèle `TrainingVersion` reste disponible pour la traçabilité future des
+évolutions pédagogiques.
 
 ### 4.3 Sessions & dates
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `trainingSession.list` | `training.read` |
-| Détail | `trainingSession.get` | `training.read` |
-| Créer | `trainingSession.create` | `training.write` |
-| Modifier / statut | `trainingSession.update` | `training.write` |
-| Ajouter une date | `sessionDate.add` | `training.write` |
-| Modifier capacité | `trainingSession.setCapacity` | `training.write` |
-| Export participants | `trainingSession.exportParticipants` | `training.read` |
+| Lister | page `/sessions` (+ calendrier `/sessions/calendar`) | `session.read` |
+| Détail | page `/sessions/[id]` | `session.read` |
+| Créer | `createSession` | `session.write` |
+| Modifier / statut | `updateSession` | `session.write` |
+| Annuler / rouvrir | `cancelSession` / `uncancelSession` | `session.write` |
+| Export participants | `/api/exports/sessions/[id]/participants` | `session.read` |
 
 ### 4.4 Liste d'attente
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Inscrire en attente | `waitlist.add` | `training.write` |
-| Proposer une place | `waitlist.offer` | `training.write` |
-| Accepter / refuser | `waitlist.respond` | `training.write` |
+| Ajouter | `addWaitlistEntry` | `session.write` |
+| Modifier | `updateWaitlistEntry` | `session.write` |
+| Changer statut (proposer/accepter/refuser) | `setWaitlistStatus` | `session.write` |
+| Retirer | `removeWaitlistEntry` | `session.write` |
 
 ---
 
 ## 5. Module Inscriptions
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `enrollment.list` | `enrollment.read` |
-| Détail | `enrollment.get` | `enrollment.read` |
-| Créer | `enrollment.create` | `enrollment.write` |
-| Mettre à jour statuts | `enrollment.updateStatus` | `enrollment.write` |
-| Annuler | `enrollment.cancel` | `enrollment.write` |
+| Lister | page `/enrollments` | `enrollment.read` |
+| Détail | page `/enrollments/[id]` | `enrollment.read` |
+| Créer | `createEnrollment` | `enrollment.write` |
+| Modifier | `updateEnrollment` | `enrollment.write` |
+| Annuler | `cancelEnrollment` | `enrollment.write` |
+| Rouvrir | `uncancelEnrollment` | `enrollment.write` |
+| Paiement manuel | `recordEnrollmentPayment` | `billing.write` |
 
-Corps de `enrollment.create` :
+Corps de `createEnrollment` :
 
 ```json
 {
@@ -200,21 +199,25 @@ Statuts gérés séparément : `adminStatus`, `pedagogicalStatus`, `financialSta
 
 ## 6. Module Financements
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `fundingApplication.list` | `funding.read` |
-| Détail | `fundingApplication.get` | `funding.read` |
-| Créer un dossier | `fundingApplication.create` | `funding.write` |
-| Modifier | `fundingApplication.update` | `funding.write` |
-| Changer statut | `fundingApplication.setStatus` | `funding.write` |
-| Ajouter commentaire | `fundingApplication.addComment` | `funding.write` |
-| Organisations | `fundingOrganization.list` / `.create` | `funding.read` / `funding.write` |
+| Lister | page `/funding` | `billing.read` |
+| Détail | page `/funding/[id]` | `billing.read` |
+| Créer un dossier | `createFundingApplication` | `billing.write` |
+| Modifier | `updateFundingApplication` | `billing.write` |
+| Annuler | `cancelFundingApplication` | `billing.write` |
+| Rouvrir | `uncancelFundingApplication` | `billing.write` |
+| Organisations | page `/funders` + `createFunder` / `updateFunder` | `billing.read` / `billing.write` |
 
-Transitions de statut `FundingStatus` (les transitions illégales → `422`) :
+Statut `FundingStatus` (validation par schéma zod, valeur libre parmi) :
+
 ```
-TO_CREATE → IN_PREPARATION → SENT → PENDING → ACCEPTED | REJECTED
+TO_CREATE, IN_PREPARATION, SENT, PENDING, ACCEPTED, REJECTED, CANCELLED
 ```
-(`CANCELLED` possible depuis tout état sauf terminal).
+
+`cancelFundingApplication` force `CANCELLED` ; `uncancelFundingApplication`
+ramène à `IN_PREPARATION`. Les autres transitions sont laissées libres au
+formulaire (pas de machine à états stricte).
 
 ---
 
@@ -228,7 +231,7 @@ sur une inscription (Enrollment).
 
 ### 7.1 Commandes (Orders)
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
 | Lister | page `/billing/orders` | `billing.read` |
 | Détail | page `/billing/orders/[id]` | `billing.read` |
@@ -246,7 +249,7 @@ Les paiements ThriveCart sont créés par le webhook / la sync (`Order.payments`
 les remboursements par `Refund`. Un **paiement manuel** peut être enregistré sur
 une inscription :
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
 | Enregistrer un paiement manuel | `recordEnrollmentPayment` | `billing.write` |
 
@@ -257,7 +260,7 @@ paiements comparée à `totalCents`.
 
 ### 7.3 Import de facture comme Document
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
 | Importer la facture (PDF) | `importInvoiceDocument` | `document.write` |
 | Télécharger | `GET /api/documents/[id]/download` | `document.read` |
@@ -271,61 +274,57 @@ l'action renvoie vers la page de la commande.
 
 ### 8.1 Créateur
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `questionnaire.list` | `survey.read` |
-| Créer | `questionnaire.create` | `survey.write` |
-| Créer une version | `questionnaireVersion.create` | `survey.write` |
-| Ajouter une question | `question.add` | `survey.write` |
-| Réordonner | `question.reorder` | `survey.write` |
-| Archiver | `questionnaire.archive` | `survey.write` |
-| Associer formation | `trainingSurvey.create` | `survey.write` |
+| Lister | page `/questionnaires` | `questionnaire.read` |
+| Créer | `createQuestionnaire` | `questionnaire.write` |
+| Modifier | `updateQuestionnaire` | `questionnaire.write` |
+| Archiver / restaurer | `archiveQuestionnaire` / `unarchiveQuestionnaire` | `questionnaire.write` |
+| Modèles de questionnaire | page `/surveys` + `createSurvey` / `updateSurvey` / `deleteSurvey` | `questionnaire.write` |
+| Associer formation / déclencheur | via `createSurvey` | `questionnaire.write` |
 
 Les 8 types de questions (`QuestionType`) sont gérés via `options` (JSON) et
 `required`.
 
 ### 8.2 Envoi & suivi
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Envoyer à un étudiant | `questionnaireResponse.send` | `survey.write` |
-| Relancer | `questionnaireResponse.remind` | `survey.write` |
-| Statuts | `questionnaireResponse.list` | `survey.read` |
+| Envoyer à un étudiant | `sendQuestionnaire` | `questionnaire.write` |
+| Marquer vu | `markResponseViewed` | `questionnaire.write` |
+| Répondre | `submitQuestionnaireResponse` | `questionnaire.write` |
+| Statuts | page `/questionnaires/[id]` | `questionnaire.read` |
 
 ### 8.3 Réponse publique (lien sécurisé)
 
-| Action | Route / Action | Auth |
+| Action | Server Action | Auth |
 |---|---|---|
-| Répondre | `GET/POST /api/public/survey/[token]` | **token sécurisé**, pas de session |
+| Répondre | Page `/repondre/[token]` (action `submitQuestionnaireResponse`) | **token sécurisé**, pas de session |
 
 Ce token (`secureToken`) permet à l'étudiant de répondre sans compte. Le POST
 valide que le statut est `SENT`/`VIEWED` (pas `COMPLETED` ni `EXPIRED`).
 
 ### 8.4 Analyse
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Statistiques | `questionnaire.analysis` | `survey.read` |
-| Exports CSV / PDF | `questionnaire.export` | `survey.read` |
-
-Réponse : taux de réponse, moyenne satisfaction, résultats par question /
-formation / session, évolution.
+| Statistiques | page `/questionnaires/[id]` (taux de réponse, satisfaction, par question / formation / session) | `questionnaire.read` |
 
 ---
 
 ## 9. Module Documents & Signatures
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister modèles | `documentTemplate.list` | `document.read` |
-| Créer / modifier modèle | `documentTemplate.create/update` | `document.write` |
-| Générer un document | `document.generate` | `document.write` |
-| Télécharger | `document.download` | `document.read` |
-| Envoyer à signer (Documenso) | `document.sendForSignature` | `document.write` |
-| Suivre statut signature | `document.getSignatureStatus` | `document.read` |
-| Archiver / versionner | `document.archive` / `document.version` | `document.write` |
+| Lister modèles | page `/documents/templates` | `document.read` |
+| Créer / modifier modèle | `createTemplate` / `updateTemplate` | `document.write` |
+| Archiver / restaurer | `archiveTemplate` / `unarchiveTemplate` | `document.write` |
+| Générer un document | `generateDocument` | `document.write` |
+| Télécharger | `GET /api/documents/[id]/download` | `document.read` |
+| Envoyer à signer (Documenso) | `requestSignature` | `document.write` |
+| Importer une facture (PDF) | `importInvoiceDocument` | `document.write` |
 
-`document.generate` :
+`generateDocument` :
 
 ```json
 {
@@ -341,12 +340,12 @@ partir des entités liées.
 
 ## 10. Module Communications (Mattermost)
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister références | `communicationReference.list` | `comm.read` |
-| Créer une référence | `communicationReference.create` | `comm.write` |
-| Associer à étudiant/formation/session/inscription | `communication.associate` | `comm.write` |
-| Dissocier | `communication.disassociate` | `comm.write` |
+| Lister références | page `/communications` | `communication.read` |
+| Créer une référence | `createReference` | `communication.write` |
+| Modifier | `updateReference` | `communication.write` |
+| Supprimer | `deleteReference` | `communication.write` |
 
 Le module stocke **uniquement des références (nom + URL)** ; il n'y a pas de
 duplication du contenu Mattermost. **Aucune API Mattermost** en V1.
@@ -355,12 +354,13 @@ duplication du contenu Mattermost. **Aucune API Mattermost** en V1.
 
 ## 11. Module Emails
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister modèles | `emailTemplate.list` | `email.read` |
-| Créer / modifier modèle | `emailTemplate.create/update` | `email.write` |
-| Envoyer | `email.send` | `email.write` |
-| Historique + statuts | `emailLog.list` | `email.read` |
+| Lister modèles | page `/emails` | `email.read` |
+| Créer / modifier modèle | `createTemplate` / `updateTemplate` | `email.write` |
+| Archiver / restaurer | `archiveTemplate` / `restoreTemplate` | `email.write` |
+| Envoyer | `sendTemplateEmail` | `email.write` |
+| Historique + statuts | page `/emails/[id]` (onglet) | `email.read` |
 
 ```json
 {
@@ -372,9 +372,11 @@ duplication du contenu Mattermost. **Aucune API Mattermost** en V1.
 }
 ```
 
-L'envoi passe par une **tâche asynchrone** (`Task`) puis Resend. Les webhooks
-Resend (`email.delivered`, `email.bounced`, `email.opened`…) mettent à jour le
-statut `EmailLog` (idempotence via `externalId`).
+L'envoi manuel (`sendTemplateEmail`) appelle **Resend de façon synchrone** ; le
+statut est enregistré dans `EmailLog` (`SENT`/`FAILED`). Les relances
+planifiées (questionnaires, paiements) passent par le **worker** (table `Task`).
+Les webhooks Resend (`email.delivered`, `email.bounced`, `email.opened`…)
+mettent à jour le statut `EmailLog` (idempotence via `externalId`).
 
 ---
 
@@ -389,7 +391,7 @@ statut `EmailLog` (idempotence via `externalId`).
 | `POST /api/webhooks/documenso` | Documenso | clé / signature | `document.signed`, `document.completed`… |
 
 Chaque webhook :
-1. **Vérifie la signature** (échoue → `401`).
+1. **Vérifie la signature** (échoue → `400`).
 2. **Idempotence** : insère/ignore selon `ExternalEvent.externalEventId` unique.
 3. **Enfile** le traitement via `Task` avec retry + rejeu manuel.
 
@@ -405,15 +407,18 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 
 ### 12.3 Intégrations
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Lister | `externalIntegration.list` | `admin` |
-| Activer / désactiver | `externalIntegration.setEnabled` | `admin` |
+| Lister | page `/automations` | `admin` |
+| Créer / modifier | `createIntegration` / `updateIntegration` | `automation.write` |
+| Activer / désactiver | `toggleIntegration` | `automation.write` |
+| Supprimer | `deleteIntegration` | `automation.write` |
 | Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
 | Rapprocher une commande | `linkOrderStudent` | `billing.write` |
 | Importer une facture (PDF) | `importInvoiceDocument` | `document.write` |
-| Rejouer événement | `externalEvent.retry` | `admin` |
-| Journal | `externalEvent.list` | `admin` |
+| Tâches | `simulateTask` / `retryTask` / `deleteTask` | `admin` |
+| Webhook sortant | `simulateWebhookDelivery` / `retryWebhookDelivery` / `deleteWebhookDelivery` | `admin` |
+| Journal | page `/automations/deliveries` | `admin` |
 
 Le webhook ThriveCart accepte le format **form-encoded** (secret partagé
 `thrivecart_secret`, traité) et les **événements JSON granulaires** (journalisés
@@ -425,15 +430,15 @@ worker (`Task` `thrivecart.order.sync`), de façon idempotente via
 
 ## 13. Admin / transverse
 
-| Action | Route / Action | Permission |
+| Action | Server Action | Permission |
 |---|---|---|
-| Gérer utilisateurs | `user.list/create/update` | `admin` |
-| Gérer rôles/permissions | `rolePermission.*` | `admin` |
-| Audit | `auditLog.list` | `admin` |
-| Tâches | `task.list/retry` | `admin` |
-| Notifications | `notification.list/markRead` | `self` |
-| Amélioration continue | `improvementAction.*` | `quality.read/write` |
-| Tableau de bord global | `dashboard.get` | — |
+| Gérer utilisateurs | `createUser` / `updateUser` / `toggleUserActive` | `admin` |
+| Gérer rôles/permissions | `updateRolePermissions` | `admin` |
+| Audit | page `/admin/audit` | `admin` |
+| Tâches | `simulateTask` / `retryTask` / `deleteTask` | `admin` |
+| Notifications | `markNotificationRead` / `markAllNotificationsRead` | `self` |
+| Amélioration continue | `createAction` / `updateAction` / `deleteAction` | `quality.read/write` |
+| Tableau de bord global | page `/` | — |
 
 ---
 
@@ -441,16 +446,17 @@ worker (`Task` `thrivecart.order.sync`), de façon idempotente via
 
 | Module | Modèles Prisma | Permissions |
 |---|---|---|
-| CRM | Student, Company | `student.*` |
-| Formations | Training, TrainingVersion, TrainingSession, SessionDate, WaitlistEntry | `training.*` |
+| CRM | Student, Company | `student.*`, `company.*` |
+| Formations | Training, TrainingVersion | `training.*` |
+| Sessions & waitlist | TrainingSession, SessionDate, WaitlistEntry | `session.*` |
 | Inscriptions | Enrollment | `enrollment.*` |
 | Financements | FundingOrganization, FundingApplication | `funding.*` |
 | Commandes & paiements | Order, Payment, Refund, ExternalIntegration, ExternalEvent | `billing.*`, `automation.write` |
-| Questionnaires | Questionnaire, QuestionnaireVersion, Question, TrainingSurvey, QuestionnaireResponse, QuestionnaireAnswer | `survey.*` |
+| Questionnaires | Questionnaire, QuestionnaireVersion, Question, TrainingSurvey, QuestionnaireResponse, QuestionnaireAnswer | `questionnaire.*` |
 | Documents | DocumentTemplate, Document, Signature | `document.*` |
-| Communications | CommunicationReference + associations | `comm.*` |
+| Communications | CommunicationReference + associations | `communication.*` |
 | Emails | EmailTemplate, EmailLog | `email.*` |
-| Automatisations | ExternalIntegration, ExternalEvent, WebhookDelivery | `admin` |
+| Automatisations | ExternalIntegration, ExternalEvent, WebhookDelivery, Task | `automation.*`, `admin` |
 | Qualité | ImprovementAction | `quality.*` |
 | Admin | User, RolePermission, AuditLog, Task, Notification | `admin` |
 

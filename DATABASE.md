@@ -68,10 +68,11 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  identities     AuthIdentity[]
-  auditLogs      AuditLog[]
-  tasks          Task[]
-  notifications  Notification[]
+  identities         AuthIdentity[]
+  auditLogs          AuditLog[]
+  tasks              Task[]
+  notifications      Notification[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 enum Role {
@@ -96,6 +97,23 @@ model AuthIdentity {
 
   @@unique([provider, providerId])
   @@unique([userId, provider])
+}
+
+// Token de réinitialisation de mot de passe (usage unique, expiration 1 h).
+// Seul le hash sha256 du token brut est stocké ; le token brut n'est envoyé
+// que par email.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // Rôles et permissions (RBAC)
