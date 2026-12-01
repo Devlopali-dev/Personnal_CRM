@@ -97,6 +97,17 @@ Le workflow `.github/workflows/ci.yml` exécute sur chaque push/PR :
 `lint` + `typecheck` + tests unitaires Vitest, puis la suite e2e complète
 contre un service PostgreSQL éphémère (migrations + seed + Playwright, workers=4).
 
+## Versioning (manuel, local)
+
+Le versioning est géré **manuellement en local** — aucune automatisation
+(semantic-release, GitHub Action ou hook) :
+
+- `feat` → minor, `fix`/`perf` → patch, breaking change → major ; pas de bump
+  sur `chore`/`docs`/`test`/`refactor`.
+- Version dans `package.json` + `package-lock.json`, incluse dans le commit du
+  changement livrable, tag git annoté `vX.Y.Z` à chaque bump.
+- Avant chaque commit : `git fetch origin` + merge `origin/main` dans `dev`.
+
 ## Variables d'environnement
 
 Voir `.env.example` : `DATABASE_URL`, `SESSION_SECRET` (32+ caractères),
