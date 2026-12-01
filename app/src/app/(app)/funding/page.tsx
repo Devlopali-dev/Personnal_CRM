@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+
+const PAGE_SIZE = 25;
 
 const fundingStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   TO_CREATE: { label: 'À créer', tone: 'slate' },
@@ -18,17 +20,33 @@ const eur = (cents?: number | null) =>
     ? '—'
     : (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
-export default async function FundingPage() {
+export default async function FundingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('billing.read');
 
-  const applications = await prisma.fundingApplication.findMany({
-    where: { status: { not: 'CANCELLED' } },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      enrollment: { include: { student: true } },
-      organization: true,
-    },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const where = { status: { not: 'CANCELLED' as const } };
+
+  const [total, applications] = await prisma.$transaction([
+    prisma.fundingApplication.count({ where }),
+    prisma.fundingApplication.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        enrollment: { include: { student: true } },
+        organization: true,
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -76,6 +94,14 @@ export default async function FundingPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/funding"
+        noun={total > 1 ? 'dossiers' : 'dossier'}
+      />
     </>
   );
 }

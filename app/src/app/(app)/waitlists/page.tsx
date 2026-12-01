@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
+
+const PAGE_SIZE = 25;
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   WAITING: { label: 'En attente', tone: 'amber' },
@@ -12,16 +14,30 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   CANCELLED: { label: 'Annulée', tone: 'slate' },
 };
 
-export default async function WaitlistsPage() {
+export default async function WaitlistsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('session.read');
 
-  const entries = await prisma.waitlistEntry.findMany({
-    orderBy: [{ session: { startDate: 'desc' } }, { position: 'asc' }],
-    include: {
-      session: { include: { training: true } },
-      student: true,
-    },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, entries] = await prisma.$transaction([
+    prisma.waitlistEntry.count(),
+    prisma.waitlistEntry.findMany({
+      orderBy: [{ session: { startDate: 'desc' } }, { position: 'asc' }],
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        session: { include: { training: true } },
+        student: true,
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -73,6 +89,14 @@ export default async function WaitlistsPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/waitlists"
+        noun={total > 1 ? 'entrées' : 'entrée'}
+      />
     </>
   );
 }

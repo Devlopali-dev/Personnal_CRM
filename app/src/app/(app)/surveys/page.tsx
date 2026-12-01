@@ -10,6 +10,7 @@ export default async function SurveysPage() {
 
   const surveys = await prisma.trainingSurvey.findMany({
     orderBy: { training: { name: 'asc' } },
+    take: 100,
     include: {
       training: { select: { name: true, reference: true } },
       questionnaire: { select: { name: true } },

@@ -207,6 +207,7 @@ model TrainingSession {
 
   @@index([trainingId, startDate])
   @@index([status])
+  @@index([status, startDate])
 }
 
 enum SessionStatus {
@@ -284,6 +285,7 @@ model Enrollment {
   @@unique([studentId, trainingId, sessionId])
   @@index([studentId])
   @@index([trainingId, sessionId])
+  @@index([adminStatus, createdAt])
 }
 
 enum EnrollmentAdminStatus {
@@ -361,6 +363,7 @@ model FundingApplication {
 
   @@index([enrollmentId])
   @@index([status])
+  @@index([status, createdAt])
 }
 
 enum FundingStatus {
@@ -434,6 +437,7 @@ model Order {
   @@index([studentId])
   @@index([productExternalId])
   @@index([status])
+  @@index([orderedAt])
 }
 
 enum OrderStatus {
@@ -555,6 +559,7 @@ model QuestionnaireResponse {
   @@unique([versionId, studentId])
   @@index([studentId])
   @@index([status])
+  @@index([status, sentAt])
 }
 
 enum ResponseStatus {
@@ -638,6 +643,7 @@ model Document {
   @@index([studentId])
   @@index([enrollmentId])
   @@index([orderId])
+  @@index([createdAt])
 }
 
 enum DocumentStatus {
@@ -784,6 +790,7 @@ model EmailLog {
   @@index([studentId])
   @@index([status])
   @@index([externalId])
+  @@index([createdAt])
 }
 
 enum EmailStatus {
@@ -851,6 +858,7 @@ model WebhookDelivery {
   deliveredAt DateTime?
 
   @@index([status])
+  @@index([createdAt])
 }
 
 enum DeliveryStatus {
@@ -913,6 +921,7 @@ model Task {
   createdBy User? @relation(fields: [createdById], references: [id])
 
   @@index([status, nextRunAt])
+  @@index([type, status])
 }
 
 enum TaskStatus {

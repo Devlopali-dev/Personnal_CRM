@@ -8,6 +8,7 @@ export default async function CompaniesPage() {
 
   const companies = await prisma.company.findMany({
     orderBy: [{ isArchived: 'asc' }, { name: 'asc' }],
+    take: 100,
     include: {
       _count: { select: { students: true } },
     },

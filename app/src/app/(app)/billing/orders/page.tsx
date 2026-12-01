@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, Card, GhostButton, PageHeader, TableShell, TableHead } from '@/components/ui';
+import { Badge, Card, GhostButton, PageHeader, Pagination, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
 import { ThriveCartSyncButton } from '@/components/thrivecart-sync-button';
+
+const PAGE_SIZE = 25;
 
 const orderStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   PAID: { label: 'Payé', tone: 'green' },
@@ -17,38 +19,47 @@ const orderStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' 
 const eur = (cents: number) =>
   (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
-export default async function OrdersPage() {
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('billing.read');
 
-  const [orders, integration] = await Promise.all([
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, paidAgg, refundAgg, pendingAgg, orders, integration] = await Promise.all([
+    prisma.order.count(),
+    prisma.payment.aggregate({ _sum: { amountCents: true } }),
+    prisma.refund.aggregate({ _sum: { amountCents: true } }),
+    prisma.order.aggregate({
+      where: { status: { in: ['PENDING', 'FAILED'] } },
+      _sum: { amountCents: true },
+    }),
     prisma.order.findMany({
       orderBy: { orderedAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
       include: {
         student: { select: { id: true, firstName: true, lastName: true, email: true } },
-        payments: { select: { amountCents: true } },
-        refunds: { select: { amountCents: true } },
       },
     }),
     prisma.externalIntegration.findFirst({ where: { provider: 'thrivecart' } }),
   ]);
 
-  const totalPaid = orders.reduce(
-    (s, o) => s + o.payments.reduce((a, p) => a + p.amountCents, 0),
-    0,
-  );
-  const totalRefunded = orders.reduce(
-    (s, o) => s + o.refunds.reduce((a, r) => a + r.amountCents, 0),
-    0,
-  );
-  const pendingOrders = orders.filter((o) => o.status === 'PENDING' || o.status === 'FAILED');
-  const pendingTotal = pendingOrders.reduce((s, o) => s + o.amountCents, 0);
+  const totalPaid = paidAgg._sum.amountCents ?? 0;
+  const totalRefunded = refundAgg._sum.amountCents ?? 0;
+  const pendingTotal = pendingAgg._sum.amountCents ?? 0;
 
   const kpis = [
     { label: 'Encaissé', value: eur(totalPaid), tone: 'text-green-600' },
     { label: 'Remboursé', value: eur(totalRefunded), tone: 'text-slate-600' },
     { label: 'En attente', value: eur(pendingTotal), tone: 'text-amber-600' },
-    { label: 'Commandes', value: String(orders.length), tone: 'text-slate-900' },
+    { label: 'Commandes', value: String(total), tone: 'text-slate-900' },
   ];
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -126,6 +137,14 @@ export default async function OrdersPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/billing/orders"
+        noun={total > 1 ? 'commandes' : 'commande'}
+      />
     </>
   );
 }

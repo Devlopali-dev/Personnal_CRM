@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { Badge, Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, Card, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
+
+const PAGE_SIZE = 25;
 
 const adminLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   RECEIVED: { label: 'Reçu', tone: 'blue' },
@@ -26,16 +28,32 @@ const finLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber
   PAID: { label: 'Payé', tone: 'green' },
 };
 
-export default async function EnrollmentsPage() {
-  const enrollments = await prisma.enrollment.findMany({
-    where: { adminStatus: { not: 'CANCELLED' } },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      student: true,
-      training: true,
-      session: true,
-    },
-  });
+export default async function EnrollmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const where = { adminStatus: { not: 'CANCELLED' as const } };
+
+  const [total, enrollments] = await prisma.$transaction([
+    prisma.enrollment.count({ where }),
+    prisma.enrollment.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        student: true,
+        training: true,
+        session: true,
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -90,6 +108,14 @@ export default async function EnrollmentsPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/enrollments"
+        noun={total > 1 ? 'inscriptions' : 'inscription'}
+      />
 
       <Card className="mt-4 border border-blue-200 bg-blue-50 p-4 text-sm">
         <span className="font-semibold text-slate-800">Statuts distincts :</span>{' '}

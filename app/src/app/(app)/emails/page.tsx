@@ -33,6 +33,7 @@ export default async function EmailsPage() {
   const [templates, logs] = await Promise.all([
     prisma.emailTemplate.findMany({
       orderBy: [{ isArchived: 'asc' }, { name: 'asc' }],
+      take: 100,
       include: { _count: { select: { emailLogs: true } } },
     }),
     prisma.emailLog.findMany({

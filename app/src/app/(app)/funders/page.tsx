@@ -15,6 +15,7 @@ export default async function FundersPage() {
 
   const funders = await prisma.fundingOrganization.findMany({
     orderBy: [{ isArchived: 'asc' }, { name: 'asc' }],
+    take: 100,
     include: {
       _count: { select: { fundingApplications: true } },
     },

@@ -54,6 +54,7 @@ export default async function EmailTemplateDetailPage({
       ? await prisma.student.findMany({
           where: { isArchived: false, email: { not: null } },
           orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+          take: 200,
           select: { id: true, lastName: true, firstName: true, email: true },
         })
       : [];

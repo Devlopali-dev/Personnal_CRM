@@ -19,10 +19,12 @@ export default async function GenerateDocumentPage({
   const templates = await prisma.documentTemplate.findMany({
     where: { isArchived: false },
     orderBy: { name: 'asc' },
+    take: 100,
   });
   const students = await prisma.student.findMany({
     where: { isArchived: false },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    take: 200,
     select: { id: true, lastName: true, firstName: true },
   });
 
