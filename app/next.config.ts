@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  allowedDevOrigins: ['app.dashboard-deepseek.orb.local'],
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
