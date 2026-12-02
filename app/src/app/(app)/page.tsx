@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { Badge, Card } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
 
+export const instant = false;
+
 async function getDashboardData() {
   const [studentCount, trainingCount, sessionCount, openSessionCount, unreconciledOrders] =
     await Promise.all([
