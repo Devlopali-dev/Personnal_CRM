@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { backoffMs, WORKER_DEFAULTS } from '@/lib/worker/constants';
 import { processTasks, processWebhooks, runOnce } from '@/lib/worker/runner';
-import { questionnaireRelance, thrivecartOrderSync, sessionUpcoming, sessionFinished } from '@/lib/worker/handlers';
+import { questionnaireRelance, thrivecartOrderSync, thrivecartOrderRefresh, sessionUpcoming, sessionFinished } from '@/lib/worker/handlers';
 import {
   scheduleQuestionnaireRelances,
   scheduleSessionUpcoming,
@@ -808,6 +808,124 @@ describe('handlers', () => {
 
     expect(store.externalEvent[0].status).toBe('FAILED');
     expect(store.externalEvent[0].error).toContain('Commande ThriveCart inconnue');
+  });
+
+  it('thrivecartOrderSync applique un statut (status) et marque PROCESSED', async () => {
+    const { prisma, store } = createFakeDb({
+      externalEvent: [
+        {
+          id: 'evt1',
+          integrationId: 'int1',
+          externalEventId: 'wh-1',
+          type: 'thrivecart.order_rebill_failed',
+          status: 'RECEIVED',
+          payload: {},
+          attempts: 0,
+        },
+      ],
+      order: [{ id: 'o1', externalId: 'ORD-1', studentId: 's1', amountCents: 49900, currency: 'EUR', status: 'PAID' }],
+    });
+
+    await thrivecartOrderSync(
+      {
+        type: 'thrivecart.order.sync',
+        payload: {
+          integrationId: 'int1',
+          externalEventId: 'wh-1',
+          kind: 'status',
+          status: { orderId: 'ORD-1', status: 'FAILED' },
+        },
+      } as never,
+      { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
+    );
+
+    expect(store.order[0].status).toBe('FAILED');
+    expect(store.externalEvent[0].status).toBe('PROCESSED');
+  });
+
+  it('thrivecartOrderRefresh récupère la transaction et applique la commande', async () => {
+    const apiFetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        transactions: [{ order_id: 'ORD-1', amount: 125000, currency: 'EUR', status: 'paid' }],
+        meta: { total: 1 },
+      }),
+    }));
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', apiFetch);
+    vi.stubEnv('THRIVECART_API_KEY', 'key_123');
+    try {
+      const { prisma, store } = createFakeDb({
+        externalEvent: [
+          {
+            id: 'evt1',
+            integrationId: 'int1',
+            externalEventId: 'wh-1',
+            type: 'thrivecart.order_created',
+            status: 'RECEIVED',
+            payload: {},
+            attempts: 0,
+          },
+        ],
+        student: [{ id: 's1', firstName: 'Jean', lastName: 'Dupont', email: 'jean@example.com' }],
+      });
+
+      await thrivecartOrderRefresh(
+        {
+          type: 'thrivecart.order.refresh',
+          payload: { integrationId: 'int1', externalEventId: 'wh-1', orderId: 'ORD-1' },
+        } as never,
+        { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
+      );
+
+      expect(store.order).toHaveLength(1);
+      expect(store.order[0]).toMatchObject({ externalId: 'ORD-1', status: 'PAID' });
+      expect(store.externalEvent[0].status).toBe('PROCESSED');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      if (originalFetch) globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('thrivecartOrderRefresh marque FAILED si la transaction est introuvable', async () => {
+    const apiFetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ transactions: [], meta: { total: 0 } }),
+    }));
+    vi.stubGlobal('fetch', apiFetch);
+    vi.stubEnv('THRIVECART_API_KEY', 'key_123');
+    try {
+      const { prisma, store } = createFakeDb({
+        externalEvent: [
+          {
+            id: 'evt1',
+            integrationId: 'int1',
+            externalEventId: 'wh-1',
+            type: 'thrivecart.order_created',
+            status: 'RECEIVED',
+            payload: {},
+            attempts: 0,
+          },
+        ],
+      });
+
+      await expect(
+        thrivecartOrderRefresh(
+          {
+            type: 'thrivecart.order.refresh',
+            payload: { integrationId: 'int1', externalEventId: 'wh-1', orderId: 'ORD-X' },
+          } as never,
+          { prisma, sendEmail: okEmail, appUrl: 'https://app.test', emailFrom: 'x@y.z' },
+        ),
+      ).rejects.toThrow('Transaction ThriveCart introuvable');
+
+      expect(store.externalEvent[0].status).toBe('FAILED');
+      expect(store.externalEvent[0].error).toContain('Transaction ThriveCart introuvable');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it('sessionUpcoming envoie une convocation à chaque étudiant avec email', async () => {

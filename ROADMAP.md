@@ -248,8 +248,9 @@ Answer, ImprovementAction.
   - Synchronisation commandes/clients/produits/montants/dates/statuts/refunds
     via API REST (`/api/external`) + webhooks.
   - Webhook : **form-encoded catch-all** (vérifié par `thrivecart_secret`) +
-    événements JSON granulaires journalisés en `SKIPPED` (aucune signature
-    vérifiable, jamais traités).
+    événements JSON granulaires vérifiés (`thrivecart_secret`), traités
+    (commandes, refunds, statuts) ou rafraîchis via l'API REST quand le
+    payload est incomplet.
   - Synchronisation **manuelle** (page Commandes) ; la sync périodique est
     exclue en V1.
   - Journal de synchronisation (`ExternalEvent`), gestion des erreurs,

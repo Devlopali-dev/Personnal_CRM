@@ -4,11 +4,14 @@ import {
   normalizeOrderStatus,
   parseFormWebhook,
   parseGranularEvent,
+  parseGranularWebhook,
   verifyThriveCartSecret,
   applyOrder,
+  applyOrderStatus,
   applyRefund,
   searchStudentsByQuery,
   fetchThriveCartTransactions,
+  transactionToPayload,
   THRIVECART_BASE_URL,
   type ThriveCartDb,
   type ThriveCartRow,
@@ -235,6 +238,113 @@ describe('parseGranularEvent', () => {
     expect(parsed).toMatchObject({ eventId: 'e1', event: 'order_created' });
     expect(parsed.raw.foo).toBe('bar');
   });
+
+  it('extrait webhook_id, mode_int et thrivecart_account', () => {
+    const parsed = parseGranularEvent({
+      webhook_id: 'w-1',
+      event: 'order_created',
+      mode_int: 1,
+      thrivecart_account: 'acct-1',
+    });
+    expect(parsed.webhookId).toBe('w-1');
+    expect(parsed.mode).toBe(1);
+    expect(parsed.account).toBe('acct-1');
+  });
+
+  it('préfère webhook_id à event_id et gère event_type', () => {
+    const parsed = parseGranularEvent({ webhook_id: 'w-2', event_id: 'e-2', event_type: 'order_refund_product' });
+    expect(parsed.webhookId).toBe('w-2');
+    expect(parsed.eventId).toBe('e-2');
+    expect(parsed.event).toBe('order_refund_product');
+  });
+});
+
+describe('parseGranularWebhook', () => {
+  const base = {
+    webhook_id: 'wh-1',
+    thrivecart_secret: 'secret',
+    mode_int: 1,
+  };
+
+  it('mappe order_created vers un payload order exploitable', () => {
+    const parsed = parseGranularWebhook({
+      ...base,
+      event: 'order_created',
+      order_id: 'ORD-1',
+      amount: 49900,
+      currency: 'EUR',
+      customer_email: 'jean@example.com',
+      product_id: 'P-1',
+      product_name: 'React Avancé',
+      order_date: '2025-01-20T10:00:00.000Z',
+    });
+
+    expect(parsed.incomplete).toBe(false);
+    expect(parsed.externalEventId).toBe('wh-1');
+    expect(parsed.payload?.kind).toBe('order');
+    if (parsed.payload?.kind !== 'order') throw new Error('attendu order');
+    expect(parsed.payload.order).toMatchObject({
+      externalId: 'ORD-1',
+      email: 'jean@example.com',
+      productName: 'React Avancé',
+      amountCents: 49900,
+      currency: 'EUR',
+    });
+  });
+
+  it('marque incomplete quand le montant manque (refresh requis)', () => {
+    const parsed = parseGranularWebhook({
+      ...base,
+      event: 'order_payment_product',
+      order_id: 'ORD-2',
+    });
+    expect(parsed.payload).toBeNull();
+    expect(parsed.incomplete).toBe(true);
+  });
+
+  it('mappe order_refund_* vers un payload refund', () => {
+    const parsed = parseGranularWebhook({
+      ...base,
+      event: 'order_refund_product',
+      order_id: 'ORD-1',
+      amount: 10000,
+    });
+    expect(parsed.incomplete).toBe(false);
+    expect(parsed.payload?.kind).toBe('refund');
+  });
+
+  it('mappe les événements de statut vers un payload status', () => {
+    const failed = parseGranularWebhook({ ...base, event: 'order_rebill_failed', order_id: 'ORD-1' });
+    expect(failed.payload?.kind).toBe('status');
+    if (failed.payload?.kind !== 'status') throw new Error('attendu status');
+    expect(failed.payload.status).toMatchObject({ orderId: 'ORD-1', status: 'FAILED' });
+
+    const paused = parseGranularWebhook({ ...base, event: 'subscription_paused', order_id: 'ORD-1' });
+    expect(paused.payload?.kind).toBe('status');
+    if (paused.payload?.kind !== 'status') throw new Error('attendu status');
+    expect(paused.payload.status.status).toBe('CANCELLED');
+  });
+
+  it('retourne payload null et non incomplet pour les événements non commande', () => {
+    const parsed = parseGranularWebhook({ ...base, event: 'cart_abandoned' });
+    expect(parsed.payload).toBeNull();
+    expect(parsed.incomplete).toBe(false);
+  });
+
+  it('gère les chemins imbriqués (order.id, customer.email)', () => {
+    const parsed = parseGranularWebhook({
+      ...base,
+      event: 'order_created',
+      order: { id: 'ORD-9' },
+      customer: { email: 'anna@example.com' },
+      amount: 9900,
+      currency: 'EUR',
+    });
+    expect(parsed.payload?.kind).toBe('order');
+    if (parsed.payload?.kind !== 'order') throw new Error('attendu order');
+    expect(parsed.payload.order.externalId).toBe('ORD-9');
+    expect(parsed.payload.order.email).toBe('anna@example.com');
+  });
 });
 
 // ============================================================
@@ -440,5 +550,63 @@ describe('fetchThriveCartTransactions', () => {
     await expect(
       fetchThriveCartTransactions('k', {}, { fetchImpl: apiError as unknown as typeof fetch }),
     ).rejects.toThrow('Invalid API key');
+  });
+});
+
+// ============================================================
+// applyOrderStatus
+// ============================================================
+
+describe('applyOrderStatus', () => {
+  it('met à jour le statut de la commande trouvée', async () => {
+    const { db, store } = createFakeDb({
+      order: [{ id: 'o1', externalId: 'ORD-1', amountCents: 49900, currency: 'EUR', status: 'PAID' }],
+    });
+
+    await applyOrderStatus(db, { orderId: 'ORD-1', status: 'FAILED' });
+    expect(store.order[0].status).toBe('FAILED');
+  });
+
+  it('lève une erreur pour une commande inconnue', async () => {
+    const { db } = createFakeDb({});
+    await expect(applyOrderStatus(db, { orderId: 'ORD-X', status: 'CANCELLED' })).rejects.toThrow(
+      'Commande ThriveCart inconnue',
+    );
+  });
+});
+
+// ============================================================
+// transactionToPayload
+// ============================================================
+
+describe('transactionToPayload', () => {
+  it('construit un payload order pour une transaction non refund', () => {
+    const { kind, payload } = transactionToPayload({
+      order_id: 'ORD-1',
+      item_name: 'React Avancé',
+      amount: 49900,
+      currency: 'EUR',
+      status: 'paid',
+      customer_email: 'jean@example.com',
+    });
+
+    expect(kind).toBe('order');
+    expect(payload.kind).toBe('order');
+    if (payload.kind !== 'order') throw new Error('attendu order');
+    expect(payload.order).toMatchObject({ externalId: 'ORD-1', amountCents: 49900, currency: 'EUR' });
+  });
+
+  it('construit un payload refund pour une transaction type refund', () => {
+    const { kind, payload } = transactionToPayload({
+      order_id: 'ORD-1',
+      amount: 10000,
+      transaction_type: 'refund',
+    });
+
+    expect(kind).toBe('refund');
+    expect(payload.kind).toBe('refund');
+    if (payload.kind !== 'refund') throw new Error('attendu refund');
+    expect(payload.refund.orderId).toBe('ORD-1');
+    expect(payload.refund.amountCents).toBe(10000);
   });
 });

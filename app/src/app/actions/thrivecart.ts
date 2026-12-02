@@ -11,11 +11,9 @@ import {
   applyOrder,
   applyRefund,
   fetchThriveCartTransactions,
-  normalizeOrderStatus,
   searchStudentsByQuery,
-  toCents,
+  transactionToPayload,
   type ThriveCartDb,
-  type ThriveCartTransaction,
 } from '@/lib/thrivecart-core';
 
 const db = prisma as unknown as ThriveCartDb;
@@ -68,58 +66,6 @@ async function recordSyncEvent(input: {
   }
 }
 
-function transactionToPayload(tx: ThriveCartTransaction): {
-  kind: 'order' | 'refund';
-  eventId: string;
-  payload: Record<string, unknown>;
-} {
-  const isRefund = String(tx.transaction_type ?? '').toLowerCase() === 'refund';
-  const status = normalizeOrderStatus(tx.status);
-  const refunding = isRefund || status === 'REFUNDED' || status === 'PARTIALLY_REFUNDED';
-  const eventId = `sync:${tx.order_id}`;
-
-  if (refunding) {
-    return {
-      kind: 'refund',
-      eventId,
-      payload: {
-        kind: 'refund',
-        eventId,
-        refund: {
-          orderId: tx.order_id,
-          amountCents: toCents(tx.amount) ?? 0,
-          refundedAt: tx.date ? new Date(tx.date) : new Date(),
-          externalId: `sync:${tx.order_id}:${tx.date ?? 'now'}`,
-          reason: undefined,
-        },
-      },
-    };
-  }
-
-  return {
-    kind: 'order',
-    eventId,
-    payload: {
-      kind: 'order',
-      eventId,
-      order: {
-        externalId: tx.order_id,
-        email: tx.customer_email,
-        firstName: tx.customer_first_name,
-        lastName: tx.customer_last_name,
-        productExternalId: tx.item_id,
-        productName: tx.item_name,
-        amountCents: toCents(tx.amount) ?? 0,
-        currency: tx.currency ?? 'EUR',
-        status,
-        processor: tx.processor,
-        reference: tx.reference,
-        orderedAt: tx.date ? new Date(tx.date) : undefined,
-      },
-    },
-  };
-}
-
 export async function syncThriveCart(): Promise<{
   ok: boolean;
   error?: string;
@@ -144,12 +90,12 @@ export async function syncThriveCart(): Promise<{
       });
 
       for (const tx of transactions) {
-        const { kind, eventId, payload } = transactionToPayload(tx);
+        const { eventId, payload } = transactionToPayload(tx);
         try {
-          if (kind === 'order') {
-            await applyOrder(db, payload.order as never);
+          if (payload.kind === 'order') {
+            await applyOrder(db, payload.order);
           } else {
-            await applyRefund(db, payload.refund as never);
+            await applyRefund(db, payload.refund);
           }
           await recordSyncEvent({ integrationId, externalEventId: eventId, type: 'thrivecart.sync', payload });
           applied += 1;
