@@ -24,7 +24,7 @@ export default async function WaitlistsPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, entries] = await prisma.$transaction([
+  const [total, entries] = await Promise.all([
     prisma.waitlistEntry.count(),
     prisma.waitlistEntry.findMany({
       orderBy: [{ session: { startDate: 'desc' } }, { position: 'asc' }],

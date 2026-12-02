@@ -27,7 +27,7 @@ export default async function SessionsPage({
 
   const where = { status: { not: 'CANCELLED' as const } };
 
-  const [total, sessions] = await prisma.$transaction([
+  const [total, sessions] = await Promise.all([
     prisma.trainingSession.count({ where }),
     prisma.trainingSession.findMany({
       where,

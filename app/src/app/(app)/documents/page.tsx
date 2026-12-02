@@ -33,7 +33,7 @@ export default async function DocumentsPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, documents] = await prisma.$transaction([
+  const [total, documents] = await Promise.all([
     prisma.document.count(),
     prisma.document.findMany({
       orderBy: { createdAt: 'desc' },

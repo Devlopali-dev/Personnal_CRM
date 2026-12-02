@@ -22,7 +22,7 @@ export default async function StudentsPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, students] = await prisma.$transaction([
+  const [total, students] = await Promise.all([
     prisma.student.count({ where: { isArchived: false } }),
     prisma.student.findMany({
       where: { isArchived: false },

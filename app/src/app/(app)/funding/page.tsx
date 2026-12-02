@@ -32,7 +32,7 @@ export default async function FundingPage({
 
   const where = { status: { not: 'CANCELLED' as const } };
 
-  const [total, applications] = await prisma.$transaction([
+  const [total, applications] = await Promise.all([
     prisma.fundingApplication.count({ where }),
     prisma.fundingApplication.findMany({
       where,

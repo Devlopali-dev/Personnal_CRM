@@ -22,7 +22,7 @@ export default async function CommunicationsPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, refs] = await prisma.$transaction([
+  const [total, refs] = await Promise.all([
     prisma.communicationReference.count(),
     prisma.communicationReference.findMany({
       orderBy: { name: 'asc' },

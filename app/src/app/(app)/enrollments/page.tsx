@@ -38,7 +38,7 @@ export default async function EnrollmentsPage({
 
   const where = { adminStatus: { not: 'CANCELLED' as const } };
 
-  const [total, enrollments] = await prisma.$transaction([
+  const [total, enrollments] = await Promise.all([
     prisma.enrollment.count({ where }),
     prisma.enrollment.findMany({
       where,

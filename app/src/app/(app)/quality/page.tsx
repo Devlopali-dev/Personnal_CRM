@@ -29,7 +29,7 @@ export default async function QualityPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, actions] = await prisma.$transaction([
+  const [total, actions] = await Promise.all([
     prisma.improvementAction.count(),
     prisma.improvementAction.findMany({
       orderBy: { createdAt: 'desc' },
