@@ -1,6 +1,6 @@
 import type { Task } from '@prisma/client';
 import type { HandlerContext, TaskHandler } from './types';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 import {
   applyOrder,
   applyOrderStatus,
@@ -153,7 +153,8 @@ export const thrivecartOrderRefresh: TaskHandler = async (task, ctx) => {
   const orderId = requireString(payload, 'orderId');
   const transactionType = payload.transactionType === 'refund' ? 'refund' : undefined;
 
-  if (!config.thrivecartApiKey) {
+  const apiKey = await getSetting('THRIVECART_API_KEY');
+  if (!apiKey) {
     throw new Error('Clé API ThriveCart non configurée.');
   }
 
@@ -161,7 +162,7 @@ export const thrivecartOrderRefresh: TaskHandler = async (task, ctx) => {
 
   try {
     const { transactions } = await fetchThriveCartTransactions(
-      config.thrivecartApiKey,
+      apiKey,
       { query: orderId, transactionType },
     );
     const tx = transactions.find((t) => String(t.order_id) === String(orderId));

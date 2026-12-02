@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 import { logAudit } from '@/lib/audit';
 
 type DocumensoPayload = {
@@ -18,8 +18,8 @@ type DocumensoPayload = {
   }>;
 };
 
-function secretMatches(received: string | null): boolean {
-  const expected = config.documensoWebhookSecret;
+async function secretMatches(received: string | null): Promise<boolean> {
+  const expected = await getSetting('DOCUMENSO_WEBHOOK_SECRET');
   if (!expected) return false;
   if (!received) return false;
   const a = Buffer.from(received);
@@ -29,11 +29,12 @@ function secretMatches(received: string | null): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  if (!config.documensoWebhookSecret) {
+  const webhookSecret = await getSetting('DOCUMENSO_WEBHOOK_SECRET');
+  if (!webhookSecret) {
     return NextResponse.json({ error: 'Webhook Documenso non configuré.' }, { status: 400 });
   }
 
-  if (!secretMatches(request.headers.get('x-documenso-secret'))) {
+  if (!(await secretMatches(request.headers.get('x-documenso-secret')))) {
     return NextResponse.json({ error: 'Signature invalide.' }, { status: 401 });
   }
 

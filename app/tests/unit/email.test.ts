@@ -10,14 +10,13 @@ vi.mock('resend', () => ({
   Resend: mocks.Resend,
 }));
 
-vi.mock('@/lib/config', () => ({
-  config: {
-    get resendApiKey() {
-      return process.env.RESEND_API_KEY ?? '';
-    },
-    get emailFrom() {
-      return process.env.EMAIL_FROM ?? 'ERP Formation <onboarding@resend.dev>';
-    },
+vi.mock('@/lib/settings', () => ({
+  getSetting: async (key: string) => {
+    const env: Record<string, string> = {
+      RESEND_API_KEY: process.env.RESEND_API_KEY ?? '',
+      EMAIL_FROM: process.env.EMAIL_FROM ?? 'ERP Formation <onboarding@resend.dev>',
+    };
+    return env[key] ?? '';
   },
 }));
 
@@ -30,13 +29,13 @@ describe('email service', () => {
     delete (globalThis as unknown as { resend?: unknown }).resend;
   });
 
-  it('isEmailProviderConfigured is false without an API key', () => {
-    expect(isEmailProviderConfigured()).toBe(false);
+  it('isEmailProviderConfigured is false without an API key', async () => {
+    expect(await isEmailProviderConfigured()).toBe(false);
   });
 
-  it('isEmailProviderConfigured is true with an API key', () => {
+  it('isEmailProviderConfigured is true with an API key', async () => {
     process.env.RESEND_API_KEY = 're_test';
-    expect(isEmailProviderConfigured()).toBe(true);
+    expect(await isEmailProviderConfigured()).toBe(true);
   });
 
   it('sendEmail degrades gracefully without an API key', async () => {

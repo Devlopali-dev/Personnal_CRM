@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 
 const FIELD_POSITION = { page: 1, positionX: 30, positionY: 700, width: 30, height: 5 };
 
@@ -22,8 +22,8 @@ export type SendForSignatureResult =
   | { ok: true; envelopeId: string }
   | { ok: false; error: string };
 
-export function isDocumensoConfigured(): boolean {
-  return Boolean(config.documensoApiToken);
+export async function isDocumensoConfigured(): Promise<boolean> {
+  return Boolean(await getSetting('DOCUMENSO_API_TOKEN'));
 }
 
 export async function renderPdf(
@@ -101,6 +101,8 @@ function wrap(font: { widthOfTextAtSize(text: string, size: number): number }, t
 async function createEnvelope(
   fetchImpl: typeof fetch,
   input: SendForSignatureInput,
+  apiUrl: string,
+  apiToken: string,
 ): Promise<{ ok: true; envelopeId: string } | { ok: false; error: string }> {
   const form = new FormData();
   form.append(
@@ -131,9 +133,9 @@ async function createEnvelope(
 
   let response: Response;
   try {
-    response = await fetchImpl(`${config.documensoApiUrl}/envelope/create`, {
+    response = await fetchImpl(`${apiUrl}/envelope/create`, {
       method: 'POST',
-      headers: { Authorization: config.documensoApiToken },
+      headers: { Authorization: apiToken },
       body: form,
     });
   } catch (err) {
@@ -157,12 +159,14 @@ async function createEnvelope(
 async function distributeEnvelope(
   fetchImpl: typeof fetch,
   envelopeId: string,
+  apiUrl: string,
+  apiToken: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let response: Response;
   try {
-    response = await fetchImpl(`${config.documensoApiUrl}/envelope/distribute`, {
+    response = await fetchImpl(`${apiUrl}/envelope/distribute`, {
       method: 'POST',
-      headers: { Authorization: config.documensoApiToken, 'Content-Type': 'application/json' },
+      headers: { Authorization: apiToken, 'Content-Type': 'application/json' },
       body: JSON.stringify({ envelopeId }),
     });
   } catch (err) {
@@ -193,14 +197,19 @@ export async function sendForSignature(
   input: SendForSignatureInput,
   fetchImpl: typeof fetch = fetch,
 ): Promise<SendForSignatureResult> {
-  if (!isDocumensoConfigured()) {
+  if (!(await isDocumensoConfigured())) {
     return { ok: false, error: 'Documenso non configuré (DOCUMENSO_API_TOKEN manquant).' };
   }
 
-  const created = await createEnvelope(fetchImpl, input);
+  const [apiUrl, apiToken] = await Promise.all([
+    getSetting('DOCUMENSO_API_URL'),
+    getSetting('DOCUMENSO_API_TOKEN'),
+  ]);
+
+  const created = await createEnvelope(fetchImpl, input, apiUrl, apiToken);
   if (!created.ok) return created;
 
-  const distributed = await distributeEnvelope(fetchImpl, created.envelopeId);
+  const distributed = await distributeEnvelope(fetchImpl, created.envelopeId, apiUrl, apiToken);
   if (!distributed.ok) return distributed;
 
   return { ok: true, envelopeId: created.envelopeId };

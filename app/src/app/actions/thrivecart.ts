@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { config } from '@/lib/config';
 import { requirePermission } from '@/lib/auth';
+import { getSetting } from '@/lib/settings';
 import { logAudit } from '@/lib/audit';
 import {
   applyOrder,
@@ -19,6 +19,7 @@ import {
 const db = prisma as unknown as ThriveCartDb;
 
 async function ensureIntegration(): Promise<string> {
+  const accountId = await getSetting('THRIVECART_ACCOUNT_ID');
   const existing = await prisma.externalIntegration.findFirst({
     where: { provider: 'thrivecart' },
   });
@@ -26,7 +27,7 @@ async function ensureIntegration(): Promise<string> {
     if (!existing.isEnabled) {
       await prisma.externalIntegration.update({
         where: { id: existing.id },
-        data: { isEnabled: true, config: { accountId: config.thrivecartAccountId } },
+        data: { isEnabled: true, config: { accountId } },
       });
     }
     return existing.id;
@@ -36,7 +37,7 @@ async function ensureIntegration(): Promise<string> {
       provider: 'thrivecart',
       name: 'ThriveCart',
       isEnabled: true,
-      config: { accountId: config.thrivecartAccountId },
+      config: { accountId },
     },
   });
   return integration.id;
@@ -73,7 +74,8 @@ export async function syncThriveCart(): Promise<{
 }> {
   await requirePermission('automation.write');
 
-  if (!config.thrivecartApiKey) {
+  const apiKey = await getSetting('THRIVECART_API_KEY');
+  if (!apiKey) {
     return { ok: false, error: 'Clé API ThriveCart non configurée.', applied: 0 };
   }
 
@@ -84,7 +86,7 @@ export async function syncThriveCart(): Promise<{
 
   try {
     for (;;) {
-      const { transactions, meta } = await fetchThriveCartTransactions(config.thrivecartApiKey, {
+      const { transactions, meta } = await fetchThriveCartTransactions(apiKey, {
         page,
         perPage,
       });

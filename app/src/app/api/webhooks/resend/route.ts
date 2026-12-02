@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { Resend, WebhookEventPayload } from 'resend';
 import { prisma } from '@/lib/db';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 
 const STATUS_BY_EVENT: Record<string, 'DELIVERED' | 'BOUNCED' | 'OPENED' | 'CLICKED' | 'FAILED'> = {
   'email.delivered': 'DELIVERED',
@@ -15,7 +15,8 @@ const STATUS_BY_EVENT: Record<string, 'DELIVERED' | 'BOUNCED' | 'OPENED' | 'CLIC
 };
 
 export async function POST(request: NextRequest) {
-  if (!config.resendWebhookSecret) {
+  const webhookSecret = await getSetting('RESEND_WEBHOOK_SECRET');
+  if (!webhookSecret) {
     return NextResponse.json({ error: 'Webhook Resend non configuré.' }, { status: 400 });
   }
 
@@ -30,11 +31,11 @@ export async function POST(request: NextRequest) {
 
   let event: WebhookEventPayload;
   try {
-    const resend = new Resend(config.resendApiKey || undefined);
+    const resend = new Resend((await getSetting('RESEND_API_KEY')) || undefined);
     event = resend.webhooks.verify({
       payload,
       headers: { id, timestamp, signature },
-      webhookSecret: config.resendWebhookSecret,
+      webhookSecret,
     });
   } catch {
     return NextResponse.json({ error: 'Signature invalide.' }, { status: 400 });

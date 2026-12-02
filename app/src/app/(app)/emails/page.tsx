@@ -28,7 +28,7 @@ const toneForStatus: Record<string, 'green' | 'blue' | 'amber' | 'red' | 'slate'
 export default async function EmailsPage() {
   await requirePermission('email.read');
 
-  const providerConfigured = isEmailProviderConfigured();
+  const providerConfigured = await isEmailProviderConfigured();
 
   const [templates, logs] = await Promise.all([
     prisma.emailTemplate.findMany({

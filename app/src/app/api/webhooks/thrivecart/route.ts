@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 import { enqueueTask } from '@/lib/transverse';
 import {
   asString,
@@ -48,7 +48,8 @@ function toObject(form: URLSearchParams): Record<string, string> {
 }
 
 export async function POST(request: NextRequest) {
-  if (!config.thrivecartWebhookSecret) {
+  const webhookSecret = await getSetting('THRIVECART_WEBHOOK_SECRET');
+  if (!webhookSecret) {
     return NextResponse.json({ error: 'Webhook ThriveCart non configuré.' }, { status: 400 });
   }
 
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Payload JSON invalide.' }, { status: 400 });
     }
 
-    if (!verifyThriveCartSecret(asString(body.thrivecart_secret) ?? null, config.thrivecartWebhookSecret)) {
+    if (!verifyThriveCartSecret(asString(body.thrivecart_secret) ?? null, webhookSecret)) {
       return NextResponse.json({ error: 'Signature invalide.' }, { status: 401 });
     }
 
@@ -134,7 +135,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Payload invalide.' }, { status: 400 });
   }
 
-  if (!verifyThriveCartSecret(form.get('thrivecart_secret'), config.thrivecartWebhookSecret)) {
+  if (!verifyThriveCartSecret(form.get('thrivecart_secret'), webhookSecret)) {
     return NextResponse.json({ error: 'Signature invalide.' }, { status: 401 });
   }
 

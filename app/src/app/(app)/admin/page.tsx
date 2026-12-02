@@ -30,6 +30,9 @@ export default async function AdminPage() {
             <Link href="/admin/audit">
               <GhostButton>Journal d&apos;audit</GhostButton>
             </Link>
+            <Link href="/admin/config">
+              <GhostButton>Configuration</GhostButton>
+            </Link>
             {canManagePermissions && (
               <Link href="/admin/permissions">
                 <GhostButton>Permissions</GhostButton>

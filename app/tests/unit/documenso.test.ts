@@ -1,16 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/lib/config', () => ({
-  config: {
-    get documensoApiUrl() {
-      return process.env.DOCUMENSO_API_URL ?? 'https://app.documenso.com/api/v2';
-    },
-    get documensoApiToken() {
-      return process.env.DOCUMENSO_API_TOKEN ?? '';
-    },
-    get documensoWebhookSecret() {
-      return process.env.DOCUMENSO_WEBHOOK_SECRET ?? '';
-    },
+vi.mock('@/lib/settings', () => ({
+  getSetting: async (key: string) => {
+    const env: Record<string, string> = {
+      DOCUMENSO_API_URL: process.env.DOCUMENSO_API_URL ?? 'https://app.documenso.com/api/v2',
+      DOCUMENSO_API_TOKEN: process.env.DOCUMENSO_API_TOKEN ?? '',
+    };
+    return env[key] ?? '';
   },
 }));
 
@@ -39,13 +35,13 @@ describe('documenso core', () => {
     delete process.env.DOCUMENSO_API_TOKEN;
   });
 
-  it('isDocumensoConfigured is false without a token', () => {
-    expect(isDocumensoConfigured()).toBe(false);
+  it('isDocumensoConfigured is false without a token', async () => {
+    expect(await isDocumensoConfigured()).toBe(false);
   });
 
-  it('isDocumensoConfigured is true with a token', () => {
+  it('isDocumensoConfigured is true with a token', async () => {
     process.env.DOCUMENSO_API_TOKEN = 'dm_token';
-    expect(isDocumensoConfigured()).toBe(true);
+    expect(await isDocumensoConfigured()).toBe(true);
   });
 
   it('renderPdf produces a valid PDF buffer', async () => {

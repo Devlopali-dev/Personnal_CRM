@@ -933,6 +933,22 @@ enum TaskStatus {
 }
 
 // ============================================================
+// PARAMÈTRES APPLICATIFS (clés API, secrets, réglages édités
+// depuis la page /admin/config). La valeur est chiffrée (AES-256-GCM)
+// quand isSecret est vrai. La base écrase la variable d'environnement
+// du même nom ; sinon le code retombe sur l'environnement.
+// ============================================================
+
+model AppSetting {
+  key       String   @id
+  value     String
+  isSecret  Boolean  @default(false)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
 // QUALIOPI — AMÉLIORATION CONTINUE
 // ============================================================
 

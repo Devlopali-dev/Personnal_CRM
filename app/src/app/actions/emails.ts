@@ -185,7 +185,7 @@ export async function sendTemplateEmail(formData: FormData) {
   const subject = interpolate(template.subject, student);
   const body = interpolate(template.body, student);
 
-  const providerConfigured = isEmailProviderConfigured();
+  const providerConfigured = await isEmailProviderConfigured();
   const result = providerConfigured ? await sendEmail({ to: toEmail, subject, text: body }) : null;
 
   const log = await prisma.emailLog.create({
