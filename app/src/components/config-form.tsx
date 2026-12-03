@@ -17,7 +17,7 @@ type SettingSnapshot = {
   key: string;
   label: string;
   group: string;
-  type: 'secret' | 'text' | 'url';
+  type: 'secret' | 'text' | 'url' | 'boolean';
   help?: string;
   masked: string;
   source: 'db' | 'env' | 'default' | 'none';
@@ -26,7 +26,7 @@ type SettingSnapshot = {
 
 type InfraItem = { label: string; value: string; sensitive?: boolean };
 
-const GROUP_ORDER = ['resend', 'documenso', 'thrivecart'] as const;
+const GROUP_ORDER = ['resend', 'documenso', 'thrivecart', 'authentik'] as const;
 
 const GROUP_META: Record<string, { title: string; description: string }> = {
   resend: {
@@ -40,6 +40,10 @@ const GROUP_META: Record<string, { title: string; description: string }> = {
   thrivecart: {
     title: 'Paiements — ThriveCart',
     description: 'Compte, clé API et secret word pour les commandes et paiements.',
+  },
+  authentik: {
+    title: 'SSO — Authentik',
+    description: 'Connexion unique via Authentik (OIDC).',
   },
 };
 
@@ -107,7 +111,30 @@ function SettingsGroupForm({ group, defs }: { group: string; defs: SettingSnapsh
                 </label>
                 <Badge tone={source.tone}>{source.label}</Badge>
               </div>
-              {s.type === 'secret' ? (
+              {s.type === 'boolean' ? (
+                <div className="flex gap-6">
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="radio"
+                      name={s.key}
+                      value="true"
+                      defaultChecked={s.masked === 'true'}
+                      className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    Oui
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="radio"
+                      name={s.key}
+                      value="false"
+                      defaultChecked={s.masked !== 'true'}
+                      className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    Non
+                  </label>
+                </div>
+              ) : s.type === 'secret' ? (
                 <input
                   id={s.key}
                   name={s.key}

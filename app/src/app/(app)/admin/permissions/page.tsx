@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { PERMISSION_GROUPS, ROLE_LABELS, Role, type Permission } from '@/lib/rbac-catalog';
@@ -26,6 +27,13 @@ export default async function PermissionsPage() {
       <PageHeader
         title="Permissions par rôle"
         subtitle="Gérez les permissions accordées à chaque rôle. Les modifications prennent effet immédiatement."
+        actions={
+          <Link href="/admin">
+            <span className="text-sm font-medium text-blue-600 hover:underline">
+              ← Retour à l&apos;administration
+            </span>
+          </Link>
+        }
       />
       <div className="space-y-6">
         {roles.map((role) => (

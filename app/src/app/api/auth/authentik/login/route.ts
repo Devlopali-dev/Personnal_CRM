@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
-import { authentikConfig, oidcEndpoint } from '@/lib/authentik';
+import { getAuthentikConfig, oidcEndpoint } from '@/lib/authentik';
 import { adminAccountExists } from '@/lib/auth';
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -12,6 +12,7 @@ function randomState(): string {
 }
 
 export async function GET() {
+  const authentikConfig = await getAuthentikConfig();
   if (!authentikConfig.enabled) {
     redirect('/login?error=authentik_disabled');
   }
@@ -52,5 +53,5 @@ export async function GET() {
     code_challenge_method: 'S256',
   });
 
-  redirect(`${oidcEndpoint('/protocol/openid-connect/auth')}?${params.toString()}`);
+  redirect(`${await oidcEndpoint('/protocol/openid-connect/auth')}?${params.toString()}`);
 }

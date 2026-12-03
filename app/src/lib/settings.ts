@@ -2,9 +2,9 @@ import 'server-only';
 import { prisma } from '@/lib/db';
 import { decryptSecret, encryptSecret } from '@/lib/secrets';
 
-export type SettingType = 'secret' | 'text' | 'url';
+export type SettingType = 'secret' | 'text' | 'url' | 'boolean';
 
-export type SettingGroupId = 'resend' | 'documenso' | 'thrivecart';
+export type SettingGroupId = 'resend' | 'documenso' | 'thrivecart' | 'authentik';
 
 export type SettingDef = {
   key: string;
@@ -31,6 +31,10 @@ export const SETTING_GROUPS: Record<
   thrivecart: {
     title: 'Paiements — ThriveCart',
     description: 'Compte, clé API et secret word pour les commandes et paiements.',
+  },
+  authentik: {
+    title: 'SSO — Authentik',
+    description: 'Connexion unique via Authentik (OIDC).',
   },
 };
 
@@ -107,6 +111,47 @@ export const SETTING_DEFS: SettingDef[] = [
     group: 'thrivecart',
     type: 'secret',
     help: 'ThriveCart → Settings → Webhooks. URL : /api/webhooks/thrivecart.',
+  },
+  {
+    key: 'AUTHENTIK_ENABLED',
+    envName: 'AUTHENTIK_ENABLED',
+    label: 'Activer Authentik',
+    group: 'authentik',
+    type: 'boolean',
+    default: 'false',
+    help: 'Active la connexion SSO via Authentik.',
+  },
+  {
+    key: 'AUTHENTIK_ISSUER',
+    envName: 'AUTHENTIK_ISSUER',
+    label: 'Issuer Authentik',
+    group: 'authentik',
+    type: 'url',
+    help: 'URL de base d’Authentik (ex. https://auth.exemple.fr).',
+  },
+  {
+    key: 'AUTHENTIK_CLIENT_ID',
+    envName: 'AUTHENTIK_CLIENT_ID',
+    label: 'Client ID OIDC',
+    group: 'authentik',
+    type: 'text',
+    help: 'Authentik → Applications → provider OIDC → Client ID.',
+  },
+  {
+    key: 'AUTHENTIK_CLIENT_SECRET',
+    envName: 'AUTHENTIK_CLIENT_SECRET',
+    label: 'Client Secret OIDC',
+    group: 'authentik',
+    type: 'secret',
+    help: 'Authentik → Applications → provider OIDC → Client Secret.',
+  },
+  {
+    key: 'AUTHENTIK_REDIRECT_URI',
+    envName: 'AUTHENTIK_REDIRECT_URI',
+    label: 'URI de redirection',
+    group: 'authentik',
+    type: 'url',
+    help: 'Défini dans Authentik. Défaut : {APP_URL}/api/auth/authentik/callback.',
   },
 ];
 

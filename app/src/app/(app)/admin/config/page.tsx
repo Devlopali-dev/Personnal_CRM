@@ -14,9 +14,7 @@ export default async function AdminConfigPage() {
     { label: 'ORG_TIMEZONE', value: process.env.ORG_TIMEZONE ?? '' },
     { label: 'STORAGE_DIR', value: process.env.STORAGE_DIR ?? '' },
     { label: 'SESSION_SECRET', value: process.env.SESSION_SECRET ?? '', sensitive: true },
-    { label: 'AUTHENTIK_ENABLED', value: process.env.AUTHENTIK_ENABLED ?? '' },
-    { label: 'AUTHENTIK_ISSUER', value: process.env.AUTHENTIK_ISSUER ?? '' },
-    { label: 'AUTHENTIK_CLIENT_ID', value: process.env.AUTHENTIK_CLIENT_ID ?? '' },
+    { label: 'ORG_TIMEZONE', value: process.env.ORG_TIMEZONE ?? '' },
   ];
 
   return (

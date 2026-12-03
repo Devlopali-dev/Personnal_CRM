@@ -31,6 +31,11 @@ export default async function AdminUserDetailPage({
         title={user.name ?? user.email}
         actions={
           <>
+            <Link href="/admin">
+              <span className="text-sm font-medium text-blue-600 hover:underline">
+                ← Retour à l&apos;administration
+              </span>
+            </Link>
             <Link href={`/admin/${user.id}/edit`}>
               <PrimaryButton>Modifier</PrimaryButton>
             </Link>

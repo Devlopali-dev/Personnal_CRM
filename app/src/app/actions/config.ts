@@ -110,6 +110,22 @@ export async function testConnection(
       return { formError: 'Réponse ThriveCart invalide.' };
     }
 
+    if (provider === 'authentik') {
+      const [enabled, issuer] = await Promise.all([
+        getSetting('AUTHENTIK_ENABLED'),
+        getSetting('AUTHENTIK_ISSUER'),
+      ]);
+      if (enabled !== 'true') return { formError: 'Authentik désactivé (AUTHENTIK_ENABLED).' };
+      if (!issuer) return { formError: 'Issuer Authentik non configuré.' };
+      const response = await fetch(
+        `${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`,
+      );
+      if (!response.ok) {
+        return { formError: `Échec de la connexion Authentik (${response.status}).` };
+      }
+      return { success: true };
+    }
+
     return { formError: `Fournisseur inconnu : ${provider}` };
   } catch (err) {
     return { formError: err instanceof Error ? err.message : 'Erreur inconnue.' };
