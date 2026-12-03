@@ -14,7 +14,6 @@ export default async function AdminConfigPage() {
     { label: 'ORG_TIMEZONE', value: process.env.ORG_TIMEZONE ?? '' },
     { label: 'STORAGE_DIR', value: process.env.STORAGE_DIR ?? '' },
     { label: 'SESSION_SECRET', value: process.env.SESSION_SECRET ?? '', sensitive: true },
-    { label: 'ORG_TIMEZONE', value: process.env.ORG_TIMEZONE ?? '' },
   ];
 
   return (
