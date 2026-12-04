@@ -1,6 +1,6 @@
 {
   "name": "eco-formation-erp",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -17,7 +17,7 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "db:cleanup-e2e": "tsx scripts/cleanup-e2e.ts",
-    "worker": "tsx scripts/worker.ts",
+    "worker": "tsx --conditions=react-server scripts/worker.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -34,6 +34,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "resend": "^6.39.0",
+    "server-only": "^0.0.1",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
