@@ -1,16 +1,16 @@
 import { Resend } from 'resend';
-import { config } from '@/lib/config';
+import { getSetting } from '@/lib/settings';
 
 const globalForResend = globalThis as unknown as { resend?: Resend };
 
-function client() {
-  const apiKey = config.resendApiKey;
+async function client() {
+  const apiKey = await getSetting('RESEND_API_KEY');
   if (!apiKey) return null;
   return (globalForResend.resend ??= new Resend(apiKey));
 }
 
-export function isEmailProviderConfigured(): boolean {
-  return Boolean(config.resendApiKey);
+export async function isEmailProviderConfigured(): Promise<boolean> {
+  return Boolean(await getSetting('RESEND_API_KEY'));
 }
 
 export type SendEmailResult =
@@ -22,7 +22,7 @@ export async function sendEmail(input: {
   subject: string;
   text: string;
 }): Promise<SendEmailResult> {
-  const resend = client();
+  const resend = await client();
 
   if (!resend) {
     return { ok: false, error: 'Fournisseur email non configuré (RESEND_API_KEY manquant).' };
@@ -30,7 +30,7 @@ export async function sendEmail(input: {
 
   try {
     const { data, error } = await resend.emails.send({
-      from: config.emailFrom,
+      from: await getSetting('EMAIL_FROM'),
       to: input.to,
       subject: input.subject,
       text: input.text,

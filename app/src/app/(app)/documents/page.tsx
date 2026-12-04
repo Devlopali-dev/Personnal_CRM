@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, Card, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, Card, GhostButton, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+
+const PAGE_SIZE = 25;
 
 const docTypeLabels: Record<string, string> = {
   CONVENTION: 'Convention',
@@ -21,16 +23,30 @@ const docStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 
   ERROR: { label: 'Erreur', tone: 'red' },
 };
 
-export default async function DocumentsPage() {
+export default async function DocumentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('document.read');
 
-  const documents = await prisma.document.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      template: true,
-      student: true,
-    },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, documents] = await Promise.all([
+    prisma.document.count(),
+    prisma.document.findMany({
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        template: true,
+        student: true,
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -82,6 +98,13 @@ export default async function DocumentsPage() {
           )}
         </tbody>
       </TableShell>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/documents"
+        noun={total > 1 ? 'documents' : 'document'}
+      />
       <Card className="mt-3 p-3 text-xs text-slate-500">
         Signature via Documenso (self-hosted) · génération depuis modèles à variables.
       </Card>

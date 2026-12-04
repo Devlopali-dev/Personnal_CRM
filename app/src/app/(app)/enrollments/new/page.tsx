@@ -11,16 +11,19 @@ export default async function NewEnrollmentPage() {
     prisma.student.findMany({
       where: { isArchived: false },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      take: 200,
       select: { id: true, lastName: true, firstName: true },
     }),
     prisma.training.findMany({
       where: { isArchived: false },
       orderBy: { name: 'asc' },
+      take: 200,
       select: { id: true, name: true, reference: true },
     }),
     prisma.trainingSession.findMany({
       where: { status: { not: 'CANCELLED' } },
       orderBy: { startDate: 'asc' },
+      take: 200,
       select: { id: true, trainingId: true, name: true, startDate: true },
     }),
   ]);

@@ -7,8 +7,6 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
 import { config } from '@/lib/config';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },

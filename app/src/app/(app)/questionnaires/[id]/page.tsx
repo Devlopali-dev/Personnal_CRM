@@ -45,6 +45,7 @@ export default async function QuestionnaireDetailPage({
           questions: { orderBy: { order: 'asc' } },
           responses: {
             orderBy: { createdAt: 'desc' },
+            take: 200,
             include: { student: { select: { id: true, firstName: true, lastName: true } } },
           },
         },
@@ -54,16 +55,32 @@ export default async function QuestionnaireDetailPage({
 
   if (!questionnaire) notFound();
 
-  const students = await prisma.student.findMany({
-    where: { isArchived: false },
-    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    select: { id: true, firstName: true, lastName: true },
-  });
-
   const version = questionnaire.versions[0];
   const responses = version?.responses ?? [];
-  const completed = responses.filter((r) => r.status === 'COMPLETED').length;
-  const rate = responses.length > 0 ? Math.round((completed / responses.length) * 100) : 0;
+
+  const [responseCounts, completedCount, students] = await Promise.all([
+    version
+      ? prisma.questionnaireResponse.groupBy({
+          by: ['status'],
+          where: { versionId: version.id },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+    version
+      ? prisma.questionnaireResponse.count({
+          where: { versionId: version.id, status: 'COMPLETED' },
+        })
+      : Promise.resolve(0),
+    prisma.student.findMany({
+      where: { isArchived: false },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      take: 200,
+      select: { id: true, firstName: true, lastName: true },
+    }),
+  ]);
+
+  const totalResponses = responseCounts.reduce((s, c) => s + c._count._all, 0);
+  const rate = totalResponses > 0 ? Math.round((completedCount / totalResponses) * 100) : 0;
 
   return (
     <>
@@ -98,7 +115,7 @@ export default async function QuestionnaireDetailPage({
           {questionnaire.isArchived ? 'Archivé' : 'Actif'}
         </Badge>
         <span className="text-sm text-slate-500">
-          Taux de réponse : {rate}% ({completed}/{responses.length})
+          Taux de réponse : {rate}% ({completedCount}/{totalResponses})
         </span>
       </div>
 

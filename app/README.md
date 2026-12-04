@@ -97,26 +97,16 @@ Le workflow `.github/workflows/ci.yml` exécute sur chaque push/PR :
 `lint` + `typecheck` + tests unitaires Vitest, puis la suite e2e complète
 contre un service PostgreSQL éphémère (migrations + seed + Playwright, workers=4).
 
-## Versioning (semantic-release, en local)
+## Versioning (manuel, local)
 
-Le versioning est fait **avant** le push, pas par un bot sur GitHub :
+Le versioning est géré **manuellement en local** — aucune automatisation
+(semantic-release, GitHub Action ou hook) :
 
-```bash
-npm run release          # bump + CHANGELOG + commit chore(release) + tag + GitHub Release
-git push --follow-tags   # pousse le code et le tag
-```
-
-- Pré-requis : `GITHUB_TOKEN` (PAT, scope `repo`) dans l'environnement. Sans
-  token, `npm run release` échoue (ENOGHTOKEN).
-- Le version est dérivé des commits **Conventional Commits** depuis le dernier
-  tag : `feat:` → minor, `fix:` → patch, breaking change → major (config
-  `.releaserc.json`, plugins `changelog`/`npm`/`git`/`github`, `npmPublish:false`).
-- **Garde-fou** : le hook `pre-push` (`.githooks/pre-push`, activé au
-  `postinstall` via `core.hooksPath`) bloque le push de `main` si un release
-  est dû mais pas créé — il affiche alors la marche à suivre. Il ne bloque
-  jamais par erreur (sans token ou sans `node_modules`, il avertit et laisse
-  passer).
-- Le tag peut être poussé automatiquement avec : `git config push.followTags true`.
+- `feat` → minor, `fix`/`perf` → patch, breaking change → major ; pas de bump
+  sur `chore`/`docs`/`test`/`refactor`.
+- Version dans `package.json` + `package-lock.json`, incluse dans le commit du
+  changement livrable, tag git annoté `vX.Y.Z` à chaque bump.
+- Avant chaque commit : `git fetch origin` + merge `origin/main` dans `dev`.
 
 ## Variables d'environnement
 

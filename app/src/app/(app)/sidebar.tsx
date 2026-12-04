@@ -14,6 +14,13 @@ export function Sidebar({ role, permissions }: { role: string; permissions: read
     (item) => !item.permission || permissions.includes(item.permission),
   );
 
+  const groups = new Map<string, typeof visible>();
+  for (const item of visible) {
+    const list = groups.get(item.section) ?? [];
+    list.push(item);
+    groups.set(item.section, list);
+  }
+
   const activeHref =
     visible
       .map((item) => item.href)
@@ -28,21 +35,28 @@ export function Sidebar({ role, permissions }: { role: string; permissions: read
         ♻️ Éco-Formation ERP
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto py-2">
-        {visible.map((item) => {
-          const active = item.href === activeHref;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex w-full items-center gap-2 px-4 py-2 text-sm transition-colors ${
-                active ? 'bg-blue-700 text-white' : 'hover:bg-slate-800'
-              }`}
-            >
-              <span>{item.icon}</span>
-              {item.label}
-            </Link>
-          );
-        })}
+        {Array.from(groups.entries()).map(([section, items]) => (
+          <div key={section}>
+            <div className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              {section}
+            </div>
+            {items.map((item) => {
+              const active = item.href === activeHref;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex w-full items-center gap-2 px-4 py-2 text-sm transition-colors ${
+                    active ? 'bg-blue-700 text-white' : 'hover:bg-slate-800'
+                  }`}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="border-t border-slate-700 p-3 text-xs">
         <div className="font-semibold text-slate-100">Rôle : {role}</div>

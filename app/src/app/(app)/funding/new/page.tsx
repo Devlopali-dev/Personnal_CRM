@@ -10,6 +10,7 @@ export default async function NewFundingApplicationPage() {
     prisma.enrollment.findMany({
       where: { adminStatus: { not: 'CANCELLED' } },
       orderBy: { createdAt: 'desc' },
+      take: 200,
       select: {
         id: true,
         student: { select: { lastName: true, firstName: true } },
@@ -19,6 +20,7 @@ export default async function NewFundingApplicationPage() {
     prisma.fundingOrganization.findMany({
       where: { isArchived: false },
       orderBy: { name: 'asc' },
+      take: 200,
       select: { id: true, name: true, type: true },
     }),
   ]);

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, GhostButton, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
+
+const PAGE_SIZE = 25;
 
 const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
   PREPARATION: { label: 'Préparation', tone: 'amber' },
@@ -13,14 +15,30 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   CANCELLED: { label: 'Annulée', tone: 'red' },
 };
 
-export default async function SessionsPage() {
+export default async function SessionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('session.read');
 
-  const sessions = await prisma.trainingSession.findMany({
-    where: { status: { not: 'CANCELLED' } },
-    orderBy: { startDate: 'desc' },
-    include: { training: true, _count: { select: { enrollments: true } } },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const where = { status: { not: 'CANCELLED' as const } };
+
+  const [total, sessions] = await Promise.all([
+    prisma.trainingSession.count({ where }),
+    prisma.trainingSession.findMany({
+      where,
+      orderBy: { startDate: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { training: true, _count: { select: { enrollments: true } } },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -72,6 +90,14 @@ export default async function SessionsPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/sessions"
+        noun={total > 1 ? 'sessions' : 'session'}
+      />
     </>
   );
 }

@@ -30,7 +30,7 @@ export async function requestPasswordReset(
   // Anti-énumération : la réponse est identique quel que soit le compte. Sans
   // fournisseur d'email, aucun token n'est créé mais le message générique est
   // renvoyé tel quel (ne révèle ni l'existence du compte ni la config).
-  if (!isEmailProviderConfigured()) {
+  if (!(await isEmailProviderConfigured())) {
     return { success: true, message: defaultMessage() };
   }
 

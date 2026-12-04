@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/db';
-import { authentikConfig, oidcEndpoint } from '@/lib/authentik';
+import { getAuthentikConfig, oidcEndpoint } from '@/lib/authentik';
 import { adminAccountExists } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { getIronSession, type SessionOptions } from 'iron-session';
@@ -23,6 +23,7 @@ function loginRedirect(message: string): NextResponse {
 }
 
 export async function GET(request: Request) {
+  const authentikConfig = await getAuthentikConfig();
   if (!authentikConfig.enabled) {
     return loginRedirect('authentik_disabled');
   }
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
 
   let tokenResponse: Response;
   try {
-    tokenResponse = await fetch(oidcEndpoint('/protocol/openid-connect/token'), {
+    tokenResponse = await fetch(await oidcEndpoint('/protocol/openid-connect/token'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: tokenParams.toString(),
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
   // Récupération des informations utilisateur
   let userinfo: { sub?: string; email?: string; name?: string; preferred_username?: string };
   try {
-    const infoResponse = await fetch(oidcEndpoint('/protocol/openid-connect/userinfo'), {
+    const infoResponse = await fetch(await oidcEndpoint('/protocol/openid-connect/userinfo'), {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     if (!infoResponse.ok) {

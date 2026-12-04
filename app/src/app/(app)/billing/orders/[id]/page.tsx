@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/auth';
 import { Badge, Card, PageHeader, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
 import { OrderStudentLink } from '@/components/order-student-link';
+import { OrderStudentCreate } from '@/components/order-student-create';
 import { ImportInvoiceForm } from '@/components/import-invoice-form';
 
 const orderStatusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'amber' | 'red' | 'slate' }> = {
@@ -133,6 +134,14 @@ export default async function OrderDetailPage({
                 Aucun étudiant rattaché. Recherchez un étudiant pour associer cette commande.
               </p>
               <OrderStudentLink orderId={order.id} />
+              <div className="mt-4">
+                <OrderStudentCreate
+                  orderId={order.id}
+                  firstName={order.firstName}
+                  lastName={order.lastName}
+                  email={order.email}
+                />
+              </div>
             </div>
           )}
         </Card>

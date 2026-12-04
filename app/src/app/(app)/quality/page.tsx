@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Badge, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 import { fmtDate } from '@/lib/dates';
+
+const PAGE_SIZE = 25;
 
 const categoryLabels: Record<string, string> = {
   DIFFICULTY: 'Difficulté',
@@ -17,12 +19,26 @@ const statusLabels: Record<string, { label: string; tone: 'green' | 'blue' | 'am
   CANCELLED: { label: 'Annulé', tone: 'slate' },
 };
 
-export default async function QualityPage() {
+export default async function QualityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('quality.read');
 
-  const actions = await prisma.improvementAction.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, actions] = await Promise.all([
+    prisma.improvementAction.count(),
+    prisma.improvementAction.findMany({
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -65,6 +81,14 @@ export default async function QualityPage() {
           )}
         </tbody>
       </TableShell>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/quality"
+        noun={total > 1 ? 'actions' : 'action'}
+      />
     </>
   );
 }

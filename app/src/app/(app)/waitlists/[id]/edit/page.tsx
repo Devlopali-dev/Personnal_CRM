@@ -19,11 +19,13 @@ export default async function EditWaitlistEntryPage({
     prisma.student.findMany({
       where: { isArchived: false },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      take: 200,
       select: { id: true, lastName: true, firstName: true },
     }),
     prisma.trainingSession.findMany({
       where: { status: { not: 'CANCELLED' } },
       orderBy: { startDate: 'desc' },
+      take: 200,
       select: { id: true, name: true, startDate: true },
     }),
   ]);

@@ -1193,7 +1193,7 @@ Développer :
 
 Développer :
 
-- ThriveCart : webhook (form-encoded catch-all + événements JSON granulaires journalisés), synchronisation manuelle des transactions, rapprochement des commandes avec les fiches étudiants.
+- ThriveCart : webhook (form-encoded catch-all + événements JSON granulaires traités), synchronisation manuelle des transactions, rapprochement des commandes avec les fiches étudiants.
 - Worker interne : traitement asynchrone des événements (synchronisation des commandes et remboursements).
 - Gestion des événements (`ExternalEvent`, idempotence).
 - Journal de synchronisation.

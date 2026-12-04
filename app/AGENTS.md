@@ -8,17 +8,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Versioning (semantic-release, en local)
+## Versioning (manuel, local — géré par l'agent)
 
-Avant CHAQUE push vers `main`, vérifier si un release est dû :
+Pas d'automatisation (ni semantic-release, ni GitHub Action, ni hook). L'agent
+décide du numéro de version avant chaque commit de changement livrable :
 
-```
-npm run release:check
-```
+- `feat` → minor, `fix`/`perf` → patch, breaking change → major ; pas de bump
+  sur `chore`/`docs`/`test`/`refactor`.
+- La version vit dans `package.json` + `package-lock.json` (synchronisés) et est
+  incluse dans le commit du changement livrable.
+- À chaque bump, créer un tag git annoté `vX.Y.Z`, poussé avec `dev`.
 
-- Si la sortie contient `The next release version is X.Y.Z` → un release est dû :
-  1. `npm run release` (nécessite `GITHUB_TOKEN`, PAT scope `repo` ; sinon `gh auth token`)
-  2. `git push --follow-tags`
-- Si la sortie indique `no new version is released` → push normal.
-
-Le hook `pre-push` (`.githooks/`, activé par `core.hooksPath`) bloque aussi le push vers `main` si un release est dû. Ne jamais push un commit `feat`/`fix`/breaking sans avoir publié la version correspondante. Les commits `chore`/`build`/`docs`/`test`/`refactor` ne déclenchent pas de release.
+Workflow avant chaque commit : `git fetch origin` puis merge `origin/main` dans
+`dev` (conflits traités manuellement), commit du livrable avec bump, tag si bump.
+Ne jamais pousser `dev` sans demande explicite de l'utilisateur. Ne jamais pousser
+`main`, ne jamais créer de release GitHub.

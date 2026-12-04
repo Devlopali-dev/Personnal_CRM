@@ -37,6 +37,7 @@ export default async function EditFundingApplicationPage({
     prisma.enrollment.findMany({
       where: { adminStatus: { not: 'CANCELLED' } },
       orderBy: { createdAt: 'desc' },
+      take: 200,
       select: {
         id: true,
         student: { select: { lastName: true, firstName: true } },
@@ -55,6 +56,7 @@ export default async function EditFundingApplicationPage({
       ],
     },
     orderBy: { name: 'asc' },
+    take: 200,
     select: { id: true, name: true, type: true },
   });
 

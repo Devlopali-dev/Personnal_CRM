@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
-import { Card, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Card, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+
+const PAGE_SIZE = 25;
 
 const commTypeLabels: Record<string, string> = {
   PRIVATE_MESSAGE: 'Message privé',
@@ -10,18 +12,32 @@ const commTypeLabels: Record<string, string> = {
   SESSION_CHANNEL: 'Canal session',
 };
 
-export default async function CommunicationsPage() {
+export default async function CommunicationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requirePermission('communication.read');
 
-  const refs = await prisma.communicationReference.findMany({
-    orderBy: { name: 'asc' },
-    include: {
-      students: { include: { student: true } },
-      trainings: { include: { training: true } },
-      sessions: { include: { session: true } },
-      enrollments: { include: { enrollment: { include: { student: true } } } },
-    },
-  });
+  const { page: pageParam } = await searchParams;
+  const currentPage = Math.max(1, Number(pageParam) || 1);
+
+  const [total, refs] = await Promise.all([
+    prisma.communicationReference.count(),
+    prisma.communicationReference.findMany({
+      orderBy: { name: 'asc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        students: { include: { student: true } },
+        trainings: { include: { training: true } },
+        sessions: { include: { session: true } },
+        enrollments: { include: { enrollment: { include: { student: true } } } },
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const linkedLabel = (r: (typeof refs)[number]) => {
     if (r.students.length)
@@ -79,6 +95,13 @@ export default async function CommunicationsPage() {
           )}
         </tbody>
       </TableShell>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        total={total}
+        basePath="/communications"
+        noun={total > 1 ? 'références' : 'référence'}
+      />
       <Card className="mt-3 p-3 text-xs text-slate-500">
         Références uniquement (nom + URL) — pas de duplication du contenu. Aucune API Mattermost en
         V1.

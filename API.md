@@ -237,6 +237,7 @@ sur une inscription (Enrollment).
 | Détail | page `/billing/orders/[id]` | `billing.read` |
 | Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
 | Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Créer la fiche élève d'une commande | `createStudentForOrder` | `student.write` + `billing.write` |
 | Rechercher un étudiant | `searchStudents` | `billing.read` |
 
 La liste expose des KPIs (encaissé, remboursé, en attente, nombre de
@@ -415,15 +416,18 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 | Supprimer | `deleteIntegration` | `automation.write` |
 | Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
 | Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Créer la fiche élève d'une commande | `createStudentForOrder` | `student.write` + `billing.write` |
 | Importer une facture (PDF) | `importInvoiceDocument` | `document.write` |
 | Tâches | `simulateTask` / `retryTask` / `deleteTask` | `admin` |
 | Webhook sortant | `simulateWebhookDelivery` / `retryWebhookDelivery` / `deleteWebhookDelivery` | `admin` |
 | Journal | page `/automations/deliveries` | `admin` |
 
 Le webhook ThriveCart accepte le format **form-encoded** (secret partagé
-`thrivecart_secret`, traité) et les **événements JSON granulaires** (journalisés
-`SKIPPED`, jamais traités). Les ordres/remboursements sont appliqués par le
-worker (`Task` `thrivecart.order.sync`), de façon idempotente via
+`thrivecart_secret`, traité) et les **événements JSON granulaires** (vérifiés
+via le même `thrivecart_secret`, traités : commandes, refunds, statuts ; un
+payload incomplet déclenche un rafraîchissement via l'API REST —
+`Task` `thrivecart.order.refresh`). Les ordres/remboursements sont appliqués par
+le worker (`Task` `thrivecart.order.sync`), de façon idempotente via
 `ExternalEvent.externalEventId` unique.
 
 ---

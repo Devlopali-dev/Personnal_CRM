@@ -1,8 +1,12 @@
 import type { Task } from '@prisma/client';
 import type { HandlerContext, TaskHandler } from './types';
+import { getSetting } from '@/lib/settings';
 import {
   applyOrder,
+  applyOrderStatus,
   applyRefund,
+  fetchThriveCartTransactions,
+  transactionToPayload,
   type ThriveCartDb,
   type ThriveCartOrderInput,
   type ThriveCartRefundInput,
@@ -111,7 +115,7 @@ export const thrivecartOrderSync: TaskHandler = async (task, ctx) => {
   const externalEventId = requireString(payload, 'externalEventId');
   const kind = payload.kind;
 
-  if (kind !== 'order' && kind !== 'refund') {
+  if (kind !== 'order' && kind !== 'refund' && kind !== 'status') {
     throw new Error('Payload invalide : type d\u2019événement ThriveCart inconnu.');
   }
 
@@ -120,8 +124,57 @@ export const thrivecartOrderSync: TaskHandler = async (task, ctx) => {
   try {
     if (kind === 'order') {
       await applyOrder(db, payload.order as ThriveCartOrderInput);
-    } else {
+    } else if (kind === 'refund') {
       await applyRefund(db, payload.refund as ThriveCartRefundInput);
+    } else {
+      await applyOrderStatus(db, payload.status as { orderId: string; status: 'FAILED' | 'CANCELLED' | 'PAID' });
+    }
+  } catch (err) {
+    await ctx.prisma.externalEvent.updateMany({
+      where: { integrationId, externalEventId },
+      data: {
+        status: 'FAILED',
+        error: err instanceof Error ? err.message : String(err),
+      },
+    });
+    throw err;
+  }
+
+  await ctx.prisma.externalEvent.updateMany({
+    where: { integrationId, externalEventId },
+    data: { status: 'PROCESSED', error: null, processedAt: new Date() },
+  });
+};
+
+export const thrivecartOrderRefresh: TaskHandler = async (task, ctx) => {
+  const payload = payloadOf(task);
+  const integrationId = requireString(payload, 'integrationId');
+  const externalEventId = requireString(payload, 'externalEventId');
+  const orderId = requireString(payload, 'orderId');
+  const transactionType = payload.transactionType === 'refund' ? 'refund' : undefined;
+
+  const apiKey = await getSetting('THRIVECART_API_KEY');
+  if (!apiKey) {
+    throw new Error('Clé API ThriveCart non configurée.');
+  }
+
+  const db = ctx.prisma as unknown as ThriveCartDb;
+
+  try {
+    const { transactions } = await fetchThriveCartTransactions(
+      apiKey,
+      { query: orderId, transactionType },
+    );
+    const tx = transactions.find((t) => String(t.order_id) === String(orderId));
+    if (!tx) {
+      throw new Error(`Transaction ThriveCart introuvable (${orderId}).`);
+    }
+
+    const { payload: applied } = transactionToPayload(tx);
+    if (applied.kind === 'order') {
+      await applyOrder(db, applied.order);
+    } else {
+      await applyRefund(db, applied.refund);
     }
   } catch (err) {
     await ctx.prisma.externalEvent.updateMany({
@@ -294,6 +347,7 @@ export const sessionFinished: TaskHandler = async (task, ctx) => {
 export const handlers: Record<string, TaskHandler> = {
   'questionnaire.relance': questionnaireRelance,
   'thrivecart.order.sync': thrivecartOrderSync,
+  'thrivecart.order.refresh': thrivecartOrderRefresh,
   'session.upcoming': sessionUpcoming,
   'session.finished': sessionFinished,
 };

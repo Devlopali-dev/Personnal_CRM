@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 
 type Tone = 'green' | 'blue' | 'amber' | 'red' | 'slate';
 
@@ -91,5 +92,40 @@ export function PageHeader({
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
     </div>
+  );
+}
+
+export function Pagination({
+  currentPage,
+  totalPages,
+  total,
+  basePath,
+  noun,
+}: {
+  currentPage: number;
+  totalPages: number;
+  total: number;
+  basePath: string;
+  noun: string;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <nav className="mt-4 flex items-center justify-between">
+      <p className="text-sm text-slate-500">
+        {total} {noun}
+      </p>
+      <div className="flex gap-2">
+        {currentPage > 1 && (
+          <Link href={`${basePath}?page=${currentPage - 1}`}>
+            <GhostButton>Précédent</GhostButton>
+          </Link>
+        )}
+        {currentPage < totalPages && (
+          <Link href={`${basePath}?page=${currentPage + 1}`}>
+            <GhostButton>Suivant</GhostButton>
+          </Link>
+        )}
+      </div>
+    </nav>
   );
 }

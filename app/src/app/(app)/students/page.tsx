@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { Badge, GhostButton, PageHeader, PrimaryButton, TableShell, TableHead } from '@/components/ui';
+import { Badge, GhostButton, PageHeader, Pagination, PrimaryButton, TableShell, TableHead } from '@/components/ui';
 
 const PAGE_SIZE = 25;
 
@@ -22,7 +22,7 @@ export default async function StudentsPage({
   const { page: pageParam } = await searchParams;
   const currentPage = Math.max(1, Number(pageParam) || 1);
 
-  const [total, students] = await prisma.$transaction([
+  const [total, students] = await Promise.all([
     prisma.student.count({ where: { isArchived: false } }),
     prisma.student.findMany({
       where: { isArchived: false },
@@ -95,23 +95,13 @@ export default async function StudentsPage({
       </TableShell>
 
       {totalPages > 1 && (
-        <nav className="mt-4 flex items-center justify-between">
-          <p className="text-sm text-slate-500">
-            {total} étudiant{total > 1 ? 's' : ''}
-          </p>
-          <div className="flex gap-2">
-            {currentPage > 1 && (
-              <Link href={`/students?page=${currentPage - 1}`}>
-                <GhostButton>Précédent</GhostButton>
-              </Link>
-            )}
-            {currentPage < totalPages && (
-              <Link href={`/students?page=${currentPage + 1}`}>
-                <GhostButton>Suivant</GhostButton>
-              </Link>
-            )}
-          </div>
-        </nav>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          total={total}
+          basePath="/students"
+          noun={total > 1 ? 'étudiants' : 'étudiant'}
+        />
       )}
     </>
   );

@@ -44,6 +44,7 @@ const entityLabels: Record<string, string> = {
   EmailTemplate: 'Modèle d\u2019email',
   EmailLog: 'Envoi d\u2019email',
   ExternalIntegration: 'Intégration',
+  AppSetting: 'Paramètre applicatif',
   WebhookDelivery: 'Tentative de webhook',
   Task: 'Tâche technique',
   Notification: 'Notification',

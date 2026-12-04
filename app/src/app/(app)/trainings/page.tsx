@@ -6,7 +6,8 @@ export default async function TrainingsPage() {
   const trainings = await prisma.training.findMany({
     where: { isArchived: false },
     orderBy: { name: 'asc' },
-      include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1 } },
+    take: 100,
+    include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1 } },
   });
 
   return (

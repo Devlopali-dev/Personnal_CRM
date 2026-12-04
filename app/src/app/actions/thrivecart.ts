@@ -4,23 +4,22 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { config } from '@/lib/config';
 import { requirePermission } from '@/lib/auth';
+import { getSetting } from '@/lib/settings';
 import { logAudit } from '@/lib/audit';
 import {
   applyOrder,
   applyRefund,
   fetchThriveCartTransactions,
-  normalizeOrderStatus,
   searchStudentsByQuery,
-  toCents,
+  transactionToPayload,
   type ThriveCartDb,
-  type ThriveCartTransaction,
 } from '@/lib/thrivecart-core';
 
 const db = prisma as unknown as ThriveCartDb;
 
 async function ensureIntegration(): Promise<string> {
+  const accountId = await getSetting('THRIVECART_ACCOUNT_ID');
   const existing = await prisma.externalIntegration.findFirst({
     where: { provider: 'thrivecart' },
   });
@@ -28,7 +27,7 @@ async function ensureIntegration(): Promise<string> {
     if (!existing.isEnabled) {
       await prisma.externalIntegration.update({
         where: { id: existing.id },
-        data: { isEnabled: true, config: { accountId: config.thrivecartAccountId } },
+        data: { isEnabled: true, config: { accountId } },
       });
     }
     return existing.id;
@@ -38,7 +37,7 @@ async function ensureIntegration(): Promise<string> {
       provider: 'thrivecart',
       name: 'ThriveCart',
       isEnabled: true,
-      config: { accountId: config.thrivecartAccountId },
+      config: { accountId },
     },
   });
   return integration.id;
@@ -68,58 +67,6 @@ async function recordSyncEvent(input: {
   }
 }
 
-function transactionToPayload(tx: ThriveCartTransaction): {
-  kind: 'order' | 'refund';
-  eventId: string;
-  payload: Record<string, unknown>;
-} {
-  const isRefund = String(tx.transaction_type ?? '').toLowerCase() === 'refund';
-  const status = normalizeOrderStatus(tx.status);
-  const refunding = isRefund || status === 'REFUNDED' || status === 'PARTIALLY_REFUNDED';
-  const eventId = `sync:${tx.order_id}`;
-
-  if (refunding) {
-    return {
-      kind: 'refund',
-      eventId,
-      payload: {
-        kind: 'refund',
-        eventId,
-        refund: {
-          orderId: tx.order_id,
-          amountCents: toCents(tx.amount) ?? 0,
-          refundedAt: tx.date ? new Date(tx.date) : new Date(),
-          externalId: `sync:${tx.order_id}:${tx.date ?? 'now'}`,
-          reason: undefined,
-        },
-      },
-    };
-  }
-
-  return {
-    kind: 'order',
-    eventId,
-    payload: {
-      kind: 'order',
-      eventId,
-      order: {
-        externalId: tx.order_id,
-        email: tx.customer_email,
-        firstName: tx.customer_first_name,
-        lastName: tx.customer_last_name,
-        productExternalId: tx.item_id,
-        productName: tx.item_name,
-        amountCents: toCents(tx.amount) ?? 0,
-        currency: tx.currency ?? 'EUR',
-        status,
-        processor: tx.processor,
-        reference: tx.reference,
-        orderedAt: tx.date ? new Date(tx.date) : undefined,
-      },
-    },
-  };
-}
-
 export async function syncThriveCart(): Promise<{
   ok: boolean;
   error?: string;
@@ -127,7 +74,8 @@ export async function syncThriveCart(): Promise<{
 }> {
   await requirePermission('automation.write');
 
-  if (!config.thrivecartApiKey) {
+  const apiKey = await getSetting('THRIVECART_API_KEY');
+  if (!apiKey) {
     return { ok: false, error: 'Clé API ThriveCart non configurée.', applied: 0 };
   }
 
@@ -138,18 +86,18 @@ export async function syncThriveCart(): Promise<{
 
   try {
     for (;;) {
-      const { transactions, meta } = await fetchThriveCartTransactions(config.thrivecartApiKey, {
+      const { transactions, meta } = await fetchThriveCartTransactions(apiKey, {
         page,
         perPage,
       });
 
       for (const tx of transactions) {
-        const { kind, eventId, payload } = transactionToPayload(tx);
+        const { eventId, payload } = transactionToPayload(tx);
         try {
-          if (kind === 'order') {
-            await applyOrder(db, payload.order as never);
+          if (payload.kind === 'order') {
+            await applyOrder(db, payload.order);
           } else {
-            await applyRefund(db, payload.refund as never);
+            await applyRefund(db, payload.refund);
           }
           await recordSyncEvent({ integrationId, externalEventId: eventId, type: 'thrivecart.sync', payload });
           applied += 1;
@@ -225,6 +173,81 @@ export async function linkOrderStudent(
   });
 
   revalidatePath(`/billing/orders/${orderId}`);
+  return { success: true };
+}
+
+const CreateStudentForOrderSchema = z.object({
+  orderId: z.string().min(1),
+  firstName: z.string().trim().min(1, 'Prénom requis'),
+  lastName: z.string().trim().min(1, 'Nom requis'),
+  email: z.string().email('Email invalide').trim().toLowerCase().optional().or(z.literal('')),
+});
+
+export type CreateStudentForOrderFormState = { formError?: string; success?: boolean };
+
+export async function createStudentForOrder(
+  _prev: CreateStudentForOrderFormState | undefined,
+  formData: FormData,
+): Promise<CreateStudentForOrderFormState> {
+  await requirePermission('student.write');
+  await requirePermission('billing.write');
+
+  const parsed = CreateStudentForOrderSchema.safeParse({
+    orderId: formData.get('orderId'),
+    firstName: formData.get('firstName'),
+    lastName: formData.get('lastName'),
+    email: formData.get('email'),
+  });
+  if (!parsed.success) {
+    return { formError: parsed.error.issues[0]?.message ?? 'Formulaire invalide.' };
+  }
+
+  const { orderId, firstName, lastName } = parsed.data;
+  const email = parsed.data.email || null;
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return { formError: 'Commande introuvable.' };
+
+  if (email) {
+    const existing = await prisma.student.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' }, isArchived: false },
+    });
+    if (existing) {
+      return {
+        formError: `Un étudiant existe déjà avec cet email : ${existing.lastName} ${existing.firstName}. Utilisez la recherche pour le lier.`,
+      };
+    }
+  }
+
+  const student = await prisma.student.create({
+    data: { firstName, lastName, email },
+  });
+
+  await logAudit({
+    action: 'create',
+    entityType: 'Student',
+    entityId: student.id,
+    studentId: student.id,
+    newValues: {
+      firstName: student.firstName,
+      lastName: student.lastName,
+      email: student.email,
+    },
+  });
+
+  await prisma.order.update({ where: { id: orderId }, data: { studentId: student.id } });
+
+  await logAudit({
+    action: 'link',
+    entityType: 'Order',
+    entityId: orderId,
+    studentId: student.id,
+    oldValues: { studentId: order.studentId ?? undefined },
+    newValues: { studentId: student.id, externalId: order.externalId },
+  });
+
+  revalidatePath(`/billing/orders/${orderId}`);
+  revalidatePath('/billing/orders');
   return { success: true };
 }
 

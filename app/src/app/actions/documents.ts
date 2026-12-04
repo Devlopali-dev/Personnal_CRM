@@ -273,7 +273,7 @@ export async function requestSignature(
     signer: { email, name: signature.signerName ?? undefined },
   });
 
-  if (!result.ok && isDocumensoConfigured()) {
+  if (!result.ok && (await isDocumensoConfigured())) {
     await prisma.signature.update({
       where: { id: signature.id },
       data: { status: 'PENDING', externalId: null, signedAt: null },

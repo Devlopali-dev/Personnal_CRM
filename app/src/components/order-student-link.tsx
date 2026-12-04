@@ -41,7 +41,9 @@ export function OrderStudentLink({ orderId }: { orderId: string }) {
       {searching && <p className="text-sm text-slate-500">Recherche…</p>}
 
       {!searching && results.length === 0 && query.trim() !== '' && (
-        <p className="text-sm text-slate-500">Aucun étudiant trouvé.</p>
+        <p className="text-sm text-slate-500">
+          Aucun étudiant trouvé. Créez la fiche élève ci-dessous si personne ne correspond.
+        </p>
       )}
 
       {!searching &&

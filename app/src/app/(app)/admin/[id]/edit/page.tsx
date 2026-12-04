@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/auth';
@@ -22,7 +23,16 @@ export default async function EditUserPage({
 
   return (
     <>
-      <PageHeader title="Modifier l’utilisateur" />
+      <PageHeader
+        title="Modifier l’utilisateur"
+        actions={
+          <Link href="/admin">
+            <span className="text-sm font-medium text-blue-600 hover:underline">
+              ← Retour à l&apos;administration
+            </span>
+          </Link>
+        }
+      />
       <div className="rounded-xl border border-slate-200 bg-white p-6">
         <UserForm mode="edit" user={user} />
       </div>
