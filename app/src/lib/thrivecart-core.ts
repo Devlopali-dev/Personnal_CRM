@@ -328,8 +328,8 @@ function granularCustomer(body: Record<string, unknown>): {
 } {
   return {
     email: asString(pick(body, [['customer_email'], ['customer', 'email'], ['email'], ['data', 'customer_email']])),
-    firstName: asString(pick(body, [['customer_first_name'], ['customer', 'first_name'], ['customer', 'firstname'], ['first_name']])),
-    lastName: asString(pick(body, [['customer_last_name'], ['customer', 'last_name'], ['customer', 'lastname'], ['last_name']])),
+    firstName: asString(pick(body, [['customer_first_name'], ['customer', 'first name'], ['customer', 'first_name'], ['customer', 'firstname'], ['first_name']])),
+    lastName: asString(pick(body, [['customer_last_name'], ['customer', 'last name'], ['customer', 'last_name'], ['customer', 'lastname'], ['last_name']])),
   };
 }
 
@@ -637,10 +637,20 @@ export type ThriveCartTransaction = {
   status?: string;
   reference?: string;
   transaction_type?: string;
+  /** Champs client plats (anciens webhooks) — fallback. */
   customer_email?: string;
   customer_first_name?: string;
   customer_last_name?: string;
+  /** Client imbriqué (format actuel de l'API transactions). */
+  customer?: {
+    id?: string;
+    name?: string;
+    email?: string;
+    'first name'?: string;
+    'last name'?: string;
+  };
   date?: string;
+  time?: string;
 };
 
 export type ThriveCartTransactionsResponse = {
@@ -694,15 +704,50 @@ export async function fetchThriveCartTransactions(
 // Conversion d'une transaction API en payload de tâche
 // ============================================================
 
+/** Statut d'une transaction de l'API : la réponse n'expose pas de champ `status`, on le déduit du type. */
+function apiTransactionStatus(tx: ThriveCartTransaction): OrderStatus {
+  if (typeof tx.status === 'string' && tx.status.trim() !== '') {
+    return normalizeOrderStatus(tx.status);
+  }
+  switch (String(tx.transaction_type ?? '').toLowerCase()) {
+    case 'refund':
+    case 'chargeback':
+      return 'REFUNDED';
+    case 'cancel':
+    case 'cancelled':
+    case 'void':
+      return 'CANCELLED';
+    case 'failed':
+    case 'failure':
+      return 'FAILED';
+    case 'charge':
+    case 'rebill':
+    default:
+      return 'PAID';
+  }
+}
+
+/** Date d'une transaction API (`time` complet si présent, sinon `date` seule). */
+function apiTransactionDate(tx: ThriveCartTransaction): Date | undefined {
+  for (const raw of [tx.time, tx.date]) {
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+  }
+  return undefined;
+}
+
 export function transactionToPayload(tx: ThriveCartTransaction): {
   kind: 'order' | 'refund';
   eventId: string;
   payload: ThriveCartOrderOrRefundPayload;
 } {
   const isRefund = String(tx.transaction_type ?? '').toLowerCase() === 'refund';
-  const status = normalizeOrderStatus(tx.status);
+  const status = apiTransactionStatus(tx);
   const refunding = isRefund || status === 'REFUNDED' || status === 'PARTIALLY_REFUNDED';
   const eventId = `sync:${tx.order_id}`;
+  const orderedAt = apiTransactionDate(tx);
 
   if (refunding) {
     return {
@@ -714,7 +759,7 @@ export function transactionToPayload(tx: ThriveCartTransaction): {
         refund: {
           orderId: tx.order_id,
           amountCents: toCents(tx.amount) ?? 0,
-          refundedAt: tx.date ? new Date(tx.date) : new Date(),
+          refundedAt: orderedAt ?? new Date(),
           externalId: `sync:${tx.order_id}:${tx.date ?? 'now'}`,
           reason: undefined,
         },
@@ -730,9 +775,9 @@ export function transactionToPayload(tx: ThriveCartTransaction): {
       eventId,
       order: {
         externalId: tx.order_id,
-        email: tx.customer_email,
-        firstName: tx.customer_first_name,
-        lastName: tx.customer_last_name,
+        email: asString(tx.customer_email) ?? asString(tx.customer?.email),
+        firstName: asString(tx.customer_first_name) ?? asString(tx.customer?.['first name']),
+        lastName: asString(tx.customer_last_name) ?? asString(tx.customer?.['last name']),
         productExternalId: tx.item_id,
         productName: tx.item_name,
         amountCents: toCents(tx.amount) ?? 0,
@@ -740,7 +785,7 @@ export function transactionToPayload(tx: ThriveCartTransaction): {
         status,
         processor: tx.processor,
         reference: tx.reference,
-        orderedAt: tx.date ? new Date(tx.date) : undefined,
+        orderedAt,
       },
     },
   };

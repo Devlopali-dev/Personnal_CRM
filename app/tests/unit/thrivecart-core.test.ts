@@ -609,4 +609,63 @@ describe('transactionToPayload', () => {
     expect(payload.refund.orderId).toBe('ORD-1');
     expect(payload.refund.amountCents).toBe(10000);
   });
+
+  it('mappe une transaction API réelle (client imbriqué, pas de status)', () => {
+    const { kind, payload } = transactionToPayload({
+      order_id: '43189398',
+      item_name: 'Graphic for Good',
+      amount: 17280,
+      currency: 'EUR',
+      transaction_type: 'rebill',
+      date: '2026-12-02',
+      time: '2026-12-02 10:30:27',
+      customer: {
+        email: 'anais@example.com',
+        'first name': 'Anaïs',
+        'last name': 'Canevet',
+      },
+    });
+
+    expect(kind).toBe('order');
+    if (payload.kind !== 'order') throw new Error('attendu order');
+    expect(payload.order).toMatchObject({
+      externalId: '43189398',
+      email: 'anais@example.com',
+      firstName: 'Anaïs',
+      lastName: 'Canevet',
+      productName: 'Graphic for Good',
+      productExternalId: undefined,
+      amountCents: 17280,
+      currency: 'EUR',
+      status: 'PAID',
+    });
+    expect(payload.order.orderedAt?.getTime()).toBe(new Date('2026-12-02 10:30:27').getTime());
+  });
+
+  it('déduit un statut PAID pour une charge/rebill sans champ status', () => {
+    const { payload } = transactionToPayload({
+      order_id: 'ORD-2',
+      transaction_type: 'charge',
+      amount: 1000,
+    });
+    if (payload.kind !== 'order') throw new Error('attendu order');
+    expect(payload.order.status).toBe('PAID');
+  });
+
+  it('préfère les champs plats quand le client imbriqué est absent', () => {
+    const { payload } = transactionToPayload({
+      order_id: 'ORD-3',
+      transaction_type: 'charge',
+      amount: 1000,
+      customer_first_name: 'Marc',
+      customer_last_name: 'Durand',
+      customer_email: 'marc@example.com',
+    });
+    if (payload.kind !== 'order') throw new Error('attendu order');
+    expect(payload.order).toMatchObject({
+      email: 'marc@example.com',
+      firstName: 'Marc',
+      lastName: 'Durand',
+    });
+  });
 });
