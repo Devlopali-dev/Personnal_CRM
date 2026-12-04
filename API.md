@@ -237,6 +237,7 @@ sur une inscription (Enrollment).
 | Détail | page `/billing/orders/[id]` | `billing.read` |
 | Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
 | Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Créer la fiche élève d'une commande | `createStudentForOrder` | `student.write` + `billing.write` |
 | Rechercher un étudiant | `searchStudents` | `billing.read` |
 
 La liste expose des KPIs (encaissé, remboursé, en attente, nombre de
@@ -415,6 +416,7 @@ livraison — l'action métier est toujours persistée avant l'envoi.
 | Supprimer | `deleteIntegration` | `automation.write` |
 | Sync ThriveCart manuelle | `syncThriveCart` | `automation.write` |
 | Rapprocher une commande | `linkOrderStudent` | `billing.write` |
+| Créer la fiche élève d'une commande | `createStudentForOrder` | `student.write` + `billing.write` |
 | Importer une facture (PDF) | `importInvoiceDocument` | `document.write` |
 | Tâches | `simulateTask` / `retryTask` / `deleteTask` | `admin` |
 | Webhook sortant | `simulateWebhookDelivery` / `retryWebhookDelivery` / `deleteWebhookDelivery` | `admin` |

@@ -176,6 +176,81 @@ export async function linkOrderStudent(
   return { success: true };
 }
 
+const CreateStudentForOrderSchema = z.object({
+  orderId: z.string().min(1),
+  firstName: z.string().trim().min(1, 'Prénom requis'),
+  lastName: z.string().trim().min(1, 'Nom requis'),
+  email: z.string().email('Email invalide').trim().toLowerCase().optional().or(z.literal('')),
+});
+
+export type CreateStudentForOrderFormState = { formError?: string; success?: boolean };
+
+export async function createStudentForOrder(
+  _prev: CreateStudentForOrderFormState | undefined,
+  formData: FormData,
+): Promise<CreateStudentForOrderFormState> {
+  await requirePermission('student.write');
+  await requirePermission('billing.write');
+
+  const parsed = CreateStudentForOrderSchema.safeParse({
+    orderId: formData.get('orderId'),
+    firstName: formData.get('firstName'),
+    lastName: formData.get('lastName'),
+    email: formData.get('email'),
+  });
+  if (!parsed.success) {
+    return { formError: parsed.error.issues[0]?.message ?? 'Formulaire invalide.' };
+  }
+
+  const { orderId, firstName, lastName } = parsed.data;
+  const email = parsed.data.email || null;
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return { formError: 'Commande introuvable.' };
+
+  if (email) {
+    const existing = await prisma.student.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' }, isArchived: false },
+    });
+    if (existing) {
+      return {
+        formError: `Un étudiant existe déjà avec cet email : ${existing.lastName} ${existing.firstName}. Utilisez la recherche pour le lier.`,
+      };
+    }
+  }
+
+  const student = await prisma.student.create({
+    data: { firstName, lastName, email },
+  });
+
+  await logAudit({
+    action: 'create',
+    entityType: 'Student',
+    entityId: student.id,
+    studentId: student.id,
+    newValues: {
+      firstName: student.firstName,
+      lastName: student.lastName,
+      email: student.email,
+    },
+  });
+
+  await prisma.order.update({ where: { id: orderId }, data: { studentId: student.id } });
+
+  await logAudit({
+    action: 'link',
+    entityType: 'Order',
+    entityId: orderId,
+    studentId: student.id,
+    oldValues: { studentId: order.studentId ?? undefined },
+    newValues: { studentId: student.id, externalId: order.externalId },
+  });
+
+  revalidatePath(`/billing/orders/${orderId}`);
+  revalidatePath('/billing/orders');
+  return { success: true };
+}
+
 export type StudentSearchResult = {
   id: string;
   firstName: string;
