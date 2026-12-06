@@ -9,6 +9,10 @@ import {
 } from '@/lib/worker/scheduler';
 import type { PrismaLike, TaskHandler } from '@/lib/worker/types';
 
+vi.mock('@/lib/settings', () => ({
+  getSetting: async (key: string) => process.env[key] ?? '',
+}));
+
 type Row = Record<string, unknown> & { id: string };
 
 function clone<T extends Row>(row: T): T {

@@ -69,7 +69,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${SERVICE_USER_POSTGRES:-eco}:${SERVICE_PASSWORD_64_POSTGRES:-eco}@db:5432/${SERVICE_DATABASE_POSTGRES:-eco_formation}
       APP_URL: ${APP_URL:?}
-    command: ["npx", "tsx", "scripts/worker.ts"]
+    command: ["npx", "tsx", "--conditions=react-server", "scripts/worker.ts"]
     depends_on:
       migrate:
         condition: service_completed_successfully

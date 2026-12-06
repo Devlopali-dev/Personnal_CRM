@@ -85,7 +85,7 @@ test('admin crée une tâche et un webhook PENDING puis le worker interne les tr
   let workerOutput = '';
   const worker = spawn(
     path.resolve(process.cwd(), 'node_modules', '.bin', 'tsx'),
-    ['scripts/worker.ts'],
+    ['--conditions=react-server', 'scripts/worker.ts'],
     {
       cwd: process.cwd(),
       env: {
