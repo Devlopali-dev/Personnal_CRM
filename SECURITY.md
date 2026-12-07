@@ -2,20 +2,39 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Seule la version la plus récente publiée reçoit les correctifs de sécurité.
+Les correctifs sont backportés si la version concernée est encore déployée.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| 0.14.x  | :white_check_mark: |
+| < 0.14  | :x:                |
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Les vulnérabilités sont rapportées en privé, jamais via une issue publique.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- **Préféré** : GitHub → _Security_ → _Report a vulnerability_ (rapport privé
+  directement sur ce dépôt).
+- **Alternative** : ouvrir une issue avec le label `security` en indiquant
+  uniquement « vulnérabilité de sécurité à rapporter » sans détail technique,
+  puis fournir les détails par le canal de signalement privé.
+
+### Délais
+
+- Accusé de réception : sous 48 h.
+- Évaluation (impact, sévérité) : sous 5 jours ouvrés.
+- Correctif publié : dépend de la sévérité (urgent : sous 10 jours ouvrés).
+
+### Pendant le triage
+
+- Le rapporteur reçoit une mise à jour à chaque étape (tri, correctif, release).
+- Le rapport n'est rendu public qu'après la publication du correctif.
+- Crédit au rapporteur dans le release note si souhaité.
+
+### Champs de sécurité applicables
+
+- Auth : sessions (`iron-session`), flux OIDC Authentik, reset de mot de passe.
+- Données : chiffrement des secrets applicatifs (`SECRETS_MASTER_KEY`).
+- Dépendances : surveillées par Dependabot + `npm audit` en CI.
+- Analyse statique : CodeQL sur les branches `main` et `dev`.
